@@ -47,8 +47,9 @@
       inset: 0;
       z-index: -2;
       overflow: hidden;
-      filter: blur(90px) saturate(115%);
+      filter: blur(60px);
       pointer-events: none;
+      transform: translateZ(0);
     }
     .mesh i {
       position: absolute;
@@ -56,7 +57,20 @@
       height: 48vmax;
       border-radius: 50%;
       opacity: 0.95;
+      will-change: transform;
+      backface-visibility: hidden;
     }
+
+    /* Custom background photo (replaces the mesh when set) */
+    .photo {
+      position: fixed;
+      inset: 0;
+      z-index: -3;
+      display: none;
+      background: var(--photo-bg, none) center / cover no-repeat;
+    }
+    body.has-photo .photo { display: block; }
+    body.has-photo .mesh { display: none; }
     .mesh i:nth-child(1) { background: var(--g1); left: -10%; top: -15%; animation: float1 calc(4s / var(--speed)) ease-in-out infinite alternate; }
     .mesh i:nth-child(2) { background: var(--g2); right: -15%; top: 5%; animation: float2 calc(5s / var(--speed)) ease-in-out infinite alternate; }
     .mesh i:nth-child(3) { background: var(--g4); left: 5%; bottom: -20%; animation: float3 calc(4.5s / var(--speed)) ease-in-out infinite alternate; }
@@ -284,6 +298,7 @@
 <body>
 
   <div class="mesh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="photo" id="photo" aria-hidden="true"></div>
 
   <button class="settings-btn small" id="settingsBtn" aria-haspopup="dialog" aria-controls="sheet">Settings</button>
 
@@ -338,6 +353,15 @@
         <div class="field">Preset 2 (minutes)<input type="number" id="p1" min="1" max="240"></div>
         <div class="field">Preset 3 (minutes)<input type="number" id="p2" min="1" max="240"></div>
         <label class="field">Digit color<input type="color" id="digit"></label>
+      </div>
+
+      <div class="group">
+        <div class="group-title">BACKGROUND IMAGE</div>
+        <label class="field">Choose a photo<input type="file" id="photoFile" accept="image/*"></label>
+        <div class="row" style="justify-content:flex-start;">
+          <button class="small" id="photoRemove">Remove photo</button>
+        </div>
+        <p class="empty" id="photoMsg" style="margin:0;"></p>
       </div>
 
       <div class="group">
@@ -622,6 +646,47 @@
       applySettings();
       openSheet();
       selectPreset(S.selected);
+    });
+
+    // ---------- Custom background photo (stored in this browser) ----------
+    function applyPhoto(dataUrl) {
+      if (dataUrl) {
+        root.setProperty("--photo-bg", 'url("' + dataUrl + '")');
+        document.body.classList.add("has-photo");
+      } else {
+        root.removeProperty("--photo-bg");
+        document.body.classList.remove("has-photo");
+      }
+    }
+    let photoUrl = null;
+    try { photoUrl = localStorage.getItem("timer-photo"); } catch (e) {}
+    applyPhoto(photoUrl);
+
+    $("photoFile").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const url = reader.result;
+        if (url.length > 4_000_000) {
+          $("photoMsg").textContent = "That image is too large. Try one under 3 MB.";
+          return;
+        }
+        try {
+          localStorage.setItem("timer-photo", url);
+          $("photoMsg").textContent = "Photo saved.";
+          applyPhoto(url);
+        } catch (err) {
+          $("photoMsg").textContent = "Couldn't save that image in this browser.";
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    $("photoRemove").addEventListener("click", () => {
+      try { localStorage.removeItem("timer-photo"); } catch (e) {}
+      $("photoFile").value = "";
+      $("photoMsg").textContent = "Photo removed.";
+      applyPhoto(null);
     });
 
     applySettings();
