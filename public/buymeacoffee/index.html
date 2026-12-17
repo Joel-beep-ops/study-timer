@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Buy me a coffee</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+        color: #fff;
+        background: radial-gradient(120% 80% at 80% 0%, #e8a33a 0%, #2e7a86 45%, #1d4f6b 100%);
+        display: flex; align-items: center; justify-content: center;
+        padding: max(24px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+      }
+      main {
+        width: min(420px, 100%);
+        padding: 32px 28px;
+        border-radius: 28px;
+        background: rgba(10, 30, 40, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+        text-align: center;
+        display: flex; flex-direction: column; gap: 16px; align-items: center;
+      }
+      h1 { margin: 0; font-size: 26px; font-weight: 700; }
+      p { margin: 0; line-height: 1.55; color: rgba(255, 255, 255, 0.85); }
+      .amount { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+      .amount span { padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); font-size: 16px; }
+      button {
+        margin-top: 8px; padding: 14px 24px; border-radius: 999px; border: 0;
+        background: #fff; color: #000; font: inherit; font-weight: 600; font-size: 16px;
+        opacity: 0.5; cursor: not-allowed;
+      }
+      .soon { font-size: 13px; color: rgba(255,255,255,0.7); }
+      a.back { margin-top: 8px; color: #fff; opacity: 0.7; font-size: 14px; text-decoration: none; }
+      a.back:hover { opacity: 1; text-decoration: underline; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Buy me a coffee</h1>
+      <p>Focuzzz is free and always will be. If it helps you study, you can support it with a coffee. Thank you.</p>
+      <div class="amount" aria-hidden="true">
+        <span>€2</span><span>€5</span><span>€10</span>
+      </div>
+      <button type="button" disabled>Support</button>
+      <p class="soon">Payments are coming soon.</p>
+      <a class="back" href="/">Back to Focuzzz</a>
+    </main>
+  </body>
+</html>

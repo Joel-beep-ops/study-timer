@@ -333,3 +333,7 @@ main.app { zoom: var(--ui-scale, 1); }
 .tour-skip { background: none !important; border: 0 !important; opacity: 0.7; }
 .tour-card p { max-width: 360px; }
 @media (prefers-reduced-motion: reduce) { .tour-card { animation: none; } }
+
+/* Discreet support link at the bottom */
+.coffee-link { display: block; text-align: center; margin-top: 8px; font-size: 13px; color: #fff; opacity: 0.55; text-decoration: none; }
+.coffee-link:hover { opacity: 0.9; text-decoration: underline; }
