@@ -130,6 +130,18 @@
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
+    /* Frosted digits: the numbers themselves are a translucent, light-catching fill */
+    .time.frosted {
+      color: transparent;
+      background-image: linear-gradient(180deg,
+        color-mix(in srgb, var(--digit) 35%, #fff) 0%,
+        color-mix(in srgb, var(--digit) 85%, #fff) 45%,
+        color-mix(in srgb, var(--digit) 30%, transparent) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) drop-shadow(0 6px 22px rgba(255, 255, 255, 0.22));
+      text-shadow: none;
+    }
     .time {
       font-family: var(--clock-font), system-ui, sans-serif;
       font-size: clamp(96px, 24vw, 200px);
@@ -372,7 +384,7 @@
     @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 
     /* Glass: applies to every element (buttons, cards, sheet, inputs) */
-    button, .card, .sheet-card, textarea, input[type="number"], .clock-wrap.glass {
+    button, .card, .sheet-card, textarea, input[type="number"] {
       background: var(--glass-bg);
       border-color: rgba(255, 255, 255, 0.22);
       box-shadow:
@@ -408,7 +420,7 @@
   <button class="settings-btn small" id="settingsBtn" aria-haspopup="dialog" aria-controls="sheet">Settings</button>
 
   <div class="label" id="head"><span class="dot"></span>Focus</div>
-  <div class="clock-wrap glass" id="clockWrap"><div class="time" id="time">25:00</div></div>
+  <div class="clock-wrap" id="clockWrap"><div class="time" id="time">25:00</div></div>
   <div class="status" id="status"></div>
 
   <div class="row" id="presets" role="group" aria-label="Session length"></div>
@@ -625,7 +637,7 @@
       root.setProperty("--clock-font", '"' + S.clockFont + '"');
       root.setProperty("--clock-weight", String(S.clockWeight));
       root.setProperty("--clock-width", String(S.clockWidth));
-      $("clockWrap").classList.toggle("solid", S.clockStyle === "solid");
+      $("time").classList.toggle("frosted", S.clockStyle !== "solid");
       root.setProperty("--glass-blur", S.glassBlur + "px");
       root.setProperty("--glass-bg", "rgba(255, 255, 255, " + S.glassTint + ")");
       root.setProperty("--glass-rim", String(S.glassRim));
