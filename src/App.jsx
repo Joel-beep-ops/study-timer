@@ -232,12 +232,12 @@ export default function App() {
       <main className="app">
         <div className={running ? "label running" : "label"}><span className="dot" />{running ? "Focusing" : "Focus"}</div>
 
-        <div className="clock-wrap">
-          <div className={frosted ? "time frosted" : "time"} aria-label={`Time left ${fmt(remaining)}`}>{fmt(remaining)}</div>
-        </div>
         <button className="buddy" type="button" aria-label="Study buddy, tap to eat"
           data-anim={eating ? "eat" : running ? "sit" : "idle"}
           onClick={() => setEating(true)} onAnimationEnd={() => setEating(false)} />
+        <div className="clock-wrap">
+          <div className={frosted ? "time frosted" : "time"} aria-label={`Time left ${fmt(remaining)}`}>{fmt(remaining)}</div>
+        </div>
 
         <div className="status">{status}</div>
 
