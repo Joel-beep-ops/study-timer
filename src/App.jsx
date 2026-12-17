@@ -117,12 +117,12 @@ export default function App() {
 
   // Title, media panel and silent track follow the timer
   useEffect(() => {
-    document.title = (running ? fmt(remaining) + " · " : "") + "Study Timer";
+    document.title = (running ? fmt(remaining) + " · " : "") + "Focuzzz";
     const audio = audioRef.current;
     if (running) audio?.play().catch(() => {}); else audio?.pause();
     if ("mediaSession" in navigator) {
       navigator.mediaSession.playbackState = running ? "playing" : "paused";
-      navigator.mediaSession.metadata = new MediaMetadata({ title: fmt(remaining) + " · Focus", artist: "Study Timer", album: "Study Timer" });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: fmt(remaining) + " · Focuzzz", artist: "Focuzzz", album: "Focuzzz" });
       navigator.mediaSession.setActionHandler("play", () => toggle());
       navigator.mediaSession.setActionHandler("pause", () => toggle());
       navigator.mediaSession.setActionHandler("stop", () => reset());
@@ -223,7 +223,7 @@ export default function App() {
           aria-label="Study timer"
           items={[
             <img src="/logo-mark.svg" alt="" width="26" height="26" className="app-logo" />,
-            <ToolbarTitle title="Focus" subtitle={running ? fmt(remaining) : "Ready"} />,
+            <ToolbarTitle title="Focuzzz" subtitle={running ? fmt(remaining) : "Ready"} />,
             "spacer",
             [{ label: "Settings", icon: gear, onSelect: () => setSettingsOpen(true) }],
           ]}
@@ -231,7 +231,7 @@ export default function App() {
       </header>
 
       <main className="app">
-        <div className={running ? "label running" : "label"}><span className="dot" />{running ? "Focusing" : "Focus"}</div>
+        <div className={running ? "label running" : "label"}><span className="dot" />{running ? "Focusing" : "Focuzzz"}</div>
 
         <button className="buddy" type="button" aria-label="Study buddy, tap to eat"
           data-anim={eating ? "eat" : running ? "sit" : "idle"}
