@@ -52,10 +52,10 @@
       border-radius: 50%;
       opacity: 0.95;
     }
-    .mesh i:nth-child(1) { background: var(--g1); left: -20%; top: -25%; animation: float1 17s ease-in-out infinite alternate; }
-    .mesh i:nth-child(2) { background: var(--g2); right: -25%; top: -10%; animation: float2 21s ease-in-out infinite alternate; }
-    .mesh i:nth-child(3) { background: var(--g4); left: -10%; bottom: -30%; animation: float3 19s ease-in-out infinite alternate; }
-    .mesh i:nth-child(4) { background: var(--g2); right: -20%; bottom: -25%; opacity: 0.7; animation: float4 23s ease-in-out infinite alternate; }
+    .mesh i:nth-child(1) { background: var(--g1); left: -20%; top: -25%; animation: float1 6s ease-in-out infinite alternate; }
+    .mesh i:nth-child(2) { background: var(--g2); right: -25%; top: -10%; animation: float2 7s ease-in-out infinite alternate; }
+    .mesh i:nth-child(3) { background: var(--g4); left: -10%; bottom: -30%; animation: float3 6.5s ease-in-out infinite alternate; }
+    .mesh i:nth-child(4) { background: var(--g2); right: -20%; bottom: -25%; opacity: 0.7; animation: float4 8s ease-in-out infinite alternate; }
     @keyframes float1 { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(35vw, 20vh) scale(1.15); } }
     @keyframes float2 { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(-30vw, 35vh) scale(0.9); } }
     @keyframes float3 { 0% { transform: translate(0, 0) scale(1.05); } 100% { transform: translate(40vw, -25vh) scale(0.95); } }
@@ -185,8 +185,51 @@
     .card li span:last-child { color: var(--muted); white-space: nowrap; }
     .empty { color: var(--muted); font-size: 17px; margin: 16px 0 0; }
 
+    /* Settings button and sheet */
+    .settings-btn {
+      position: fixed;
+      top: max(20px, env(safe-area-inset-top, 0px));
+      right: max(20px, env(safe-area-inset-right, 0px));
+      z-index: 5;
+      min-width: 0;
+      padding: 10px 18px;
+      font-size: 15px;
+    }
+    .sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .sheet[hidden] { display: none; }
+    .sheet-card {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(20, 20, 20, 0.6);
+      border: 1px solid var(--glass-line);
+      border-radius: 28px;
+      padding: 28px;
+      backdrop-filter: blur(28px) saturate(140%);
+      -webkit-backdrop-filter: blur(28px) saturate(140%);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sheet-head button { min-width: 0; padding: 10px 20px; font-size: 15px; }
+
     @media (prefers-reduced-motion: reduce) {
-      body::before { animation: none; }
+      .mesh i { animation: none; }
     }
   </style>
 </head>
@@ -209,7 +252,17 @@
     <button id="reset">Reset</button>
   </div>
 
-  <div class="palette" id="palette" role="group" aria-label="Background color"></div>
+  <button class="settings-btn" id="settingsBtn" aria-haspopup="dialog" aria-controls="sheet">Settings</button>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head">
+        <div class="label" id="sheet-title">Background</div>
+        <button id="closeBtn">Done</button>
+      </div>
+      <div class="palette" id="palette" role="group" aria-label="Background color"></div>
+    </div>
+  </div>
 
   <section class="card" aria-labelledby="agenda-title">
     <div class="label" id="agenda-title">Today</div>
@@ -411,6 +464,12 @@
     let savedPalette = 0;
     try { savedPalette = Number(localStorage.getItem("timer-palette")) || 0; } catch (e) {}
     applyPalette(savedPalette);
+
+    const sheet = document.getElementById("sheet");
+    document.getElementById("settingsBtn").addEventListener("click", () => { sheet.hidden = false; });
+    document.getElementById("closeBtn").addEventListener("click", () => { sheet.hidden = true; });
+    sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.hidden = true; });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") sheet.hidden = true; });
 
     if ("mediaSession" in navigator) {
       navigator.mediaSession.setActionHandler("play", () => { if (!timer) toggleBtn.click(); });
