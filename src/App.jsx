@@ -60,6 +60,11 @@ const tutorIcon = (
     <path d="M4 5h16v11H9l-5 4z" />
   </svg>
 );
+const notesIcon = (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" />
+  </svg>
+);
 const gear = (
   <svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
     <path d="M14.24 7.03 L16.42 7.34 L16.42 10.66 L14.24 10.97 L14.10 11.31 L15.42 13.07 L13.07 15.42 L11.31 14.10 L10.97 14.24 L10.66 16.42 L7.34 16.42 L7.03 14.24 L6.69 14.10 L4.93 15.42 L2.58 13.07 L3.90 11.31 L3.76 10.97 L1.58 10.66 L1.58 7.34 L3.76 7.03 L3.90 6.69 L2.58 4.93 L4.93 2.58 L6.69 3.90 L7.03 3.76 L7.34 1.58 L10.66 1.58 L10.97 3.76 L11.31 3.90 L13.07 2.58 L15.42 4.93 L14.10 6.69 Z" />
@@ -88,7 +93,7 @@ export default function App() {
   const [events, setEvents] = useState(null);
   const [calConnected, setCalConnected] = useState(false);
   const [mode, setMode] = useState("focus");
-  const [tutorOpen, setTutorOpen] = useState(false);
+  const [view, setView] = useState("clock");
   const [stats, setStats] = useState(loadStats);
   const [now, setNow] = useState(() => Date.now());
   const tokenRef = useRef(null);
@@ -273,13 +278,14 @@ export default function App() {
             <img src="/logo-mark.svg" alt="" width="26" height="26" className="app-logo" />,
             <ToolbarTitle title="Focuzzz" subtitle={running ? fmt(remaining) : "Ready"} />,
             "spacer",
-            <Button key="tutor" onClick={() => setTutorOpen((o) => !o)}>{tutorOpen ? "Close tutor" : "Tutor"}</Button>,
             [{ label: "Settings", icon: gear, onSelect: () => setSettingsOpen(true) }],
           ]}
         />
       </header>
 
       <main className="app">
+        {view === "clock" && (
+          <>
         <div className={running ? "label running" : "label"}><span className="dot" />{mode === "break" ? "Break" : running ? "Focusing" : "Focuzzz"}</div>
 
         <button className="buddy" type="button" aria-label="Study buddy, tap to eat"
@@ -310,7 +316,7 @@ export default function App() {
           <Button onClick={reset}>Reset</Button>
         </div>
 
-        <div className="widgets">
+            <div className="widgets">
           {S.showCal && (
             <Glass className="panel" variant={S.glassVariant} style={glassVars}>
               <div className="label">Today</div>
@@ -328,6 +334,11 @@ export default function App() {
             </Glass>
           )}
 
+            </div>
+          </>
+        )}
+        {view === "notes" && (
+          <div className="widgets">
           {S.showNotes && (
             <Glass className="panel" variant={S.glassVariant} style={glassVars}>
               <div className="label">Notes</div>
@@ -339,23 +350,24 @@ export default function App() {
               />
             </Glass>
           )}
+          </div>
+        )}
+        <div hidden={view !== "chat"}>
+          <Tutor open page onClose={() => setView("clock")} limit={S.tutorLimit} context={S.tutorContext} />
         </div>
       </main>
       <TabBar
         className="bottom-nav"
         aria-label="Main navigation"
-        value={tutorOpen ? "tutor" : settingsOpen ? "settings" : "timer"}
-        onValueChange={(v) => {
-          setTutorOpen(v === "tutor");
-          setSettingsOpen(v === "settings");
-        }}
+        value={settingsOpen ? "settings" : view}
+        onValueChange={(v) => (v === "settings" ? setSettingsOpen(true) : setView(v))}
         items={[
-          { value: "timer", label: "Timer", icon: timerIcon },
-          { value: "tutor", label: "Tutor", icon: tutorIcon },
+          { value: "clock", label: "Clock", icon: timerIcon },
+          { value: "notes", label: "Notes", icon: notesIcon },
+          { value: "chat", label: "Chat", icon: tutorIcon },
           { value: "settings", label: "Settings", icon: gear },
         ]}
       />
-      <Tutor open={tutorOpen} onClose={() => setTutorOpen(false)} limit={S.tutorLimit} context={S.tutorContext} />
 
       <Sheet aria-label="Settings" open={settingsOpen} onOpenChange={setSettingsOpen}>
         <div className="settings">

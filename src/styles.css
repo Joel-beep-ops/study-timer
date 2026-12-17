@@ -239,3 +239,8 @@ body {
   }
   .app { padding-bottom: 120px; }
 }
+
+/* Four pages: bottom tab bar on every screen, chat as a page */
+.bottom-nav { display: flex !important; position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 15; width: min(420px, calc(100vw - 32px)); }
+.app { padding-bottom: 120px; }
+.tutor-drawer.page { position: relative; top: auto; right: auto; bottom: auto; width: 100%; max-width: 560px; height: min(70vh, 640px); min-height: 420px; transform: none; padding: 20px; border: 1px solid rgba(255,255,255,0.14); border-radius: 28px; background: rgba(255,255,255,0.08); }
