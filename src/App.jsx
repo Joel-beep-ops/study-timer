@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Tutor from "./Tutor.jsx";
 import { Button, Glass, SegmentedControl, Select, Sheet, Slider, Switch, Toolbar, ToolbarTitle } from "glisse";
 
 // ---------- Presets ----------
@@ -284,6 +285,7 @@ export default function App() {
             </Glass>
           )}
         </div>
+        <Tutor />
       </main>
 
       <Sheet aria-label="Settings" open={settingsOpen} onOpenChange={setSettingsOpen}>
