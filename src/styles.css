@@ -294,3 +294,6 @@ body.clock-fs .clock-wrap { padding: 0; width: 100%; }
 body.clock-fs .time { font-size: min(30vw, 40vh); }
 body.clock-fs .time-cal { font-size: min(9vw, 12vh); }
 .fs-exit { position: fixed; top: max(16px, env(safe-area-inset-top, 0px)); right: 16px; z-index: 30; padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.25); color: #fff; font: inherit; cursor: pointer; }
+
+/* Size slider: scales the page content only (not the header, logo or tab bar) */
+main.app { zoom: var(--ui-scale, 1); }
