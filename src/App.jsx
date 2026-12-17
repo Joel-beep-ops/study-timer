@@ -222,6 +222,7 @@ export default function App() {
         <Toolbar
           aria-label="Study timer"
           items={[
+            <img src="/logo.svg" alt="" width="26" height="26" className="app-logo" />,
             <ToolbarTitle title="Focus" subtitle={running ? fmt(remaining) : "Ready"} />,
             "spacer",
             [{ label: "Settings", icon: gear, onSelect: () => setSettingsOpen(true) }],

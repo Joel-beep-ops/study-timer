@@ -161,3 +161,5 @@ body {
   .panel { padding: 20px; border-radius: 24px; }
   .controls { gap: 10px; }
 }
+
+.app-logo { border-radius: 7px; margin-right: 8px; vertical-align: middle; }
