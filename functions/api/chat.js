@@ -6,7 +6,7 @@ const SYSTEM = `You are a study helper for a student. Help them understand, neve
 - Keep replies short and clear. Reply in the same language the student writes in.`;
 
 const TEXT_MODEL = "@cf/meta/llama-3.2-3b-instruct";
-const VISION_MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
+const VISION_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct";
 
 export async function onRequestPost({ request, env }) {
   try {
