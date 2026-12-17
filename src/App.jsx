@@ -20,7 +20,7 @@ const FONTS = ["Silkscreen", "Doto", "Inter", "Archivo", "Roboto Flex", "Space G
 const DEFAULTS = {
   palette: 0, speed: 0.6, grain: 0.55, digit: "#ffffff",
   presets: [15, 25, 45], selected: 1,
-  showCal: true, showNotes: true, notes: "",
+  showCal: true, showNotes: true, notes: "", breakMin: 5, useCal: false, calConnected: false, tutorLimit: 30, tutorContext: "",
   clockFont: "Silkscreen", clockWeight: 700, clockWidth: 1.4, clockStyle: "glass",
   glassVariant: "regular", glassTint: "#ffffff", glassDepth: 0.55, glassBlur: 22,
 };
@@ -57,6 +57,16 @@ const gear = (
   </svg>
 );
 
+const STATS_KEY = "focuzzz-stats";
+function loadStats() {
+  try { const s = JSON.parse(localStorage.getItem(STATS_KEY)); if (s && s.days) return s; } catch {}
+  return { total: 0, days: {} };
+}
+function fmtSpan(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return h ? `${h}h ${m}m` : `${m} min`;
+}
+
 export default function App() {
   const [S, setS] = useState(loadSettings);
   const [photo, setPhoto] = useState(loadPhoto);
@@ -67,6 +77,10 @@ export default function App() {
   const [status, setStatus] = useState("");
   const [events, setEvents] = useState(null);
   const [calConnected, setCalConnected] = useState(false);
+  const [mode, setMode] = useState("focus");
+  const [tutorOpen, setTutorOpen] = useState(false);
+  const [stats, setStats] = useState(loadStats);
+  const [now, setNow] = useState(() => Date.now());
   const tokenRef = useRef(null);
   const audioRef = useRef(null);
   const [audioSrc] = useState(() => silentWavUrl());
@@ -78,6 +92,19 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem("timer-settings-v3", JSON.stringify(S)); } catch {}
   }, [S]);
+  useEffect(() => {
+    try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch {}
+  }, [stats]);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(id);
+  }, []);
+  // Count focused seconds (one per tick while focusing)
+  useEffect(() => {
+    if (!running || mode !== "focus") return;
+    const day = new Date().toDateString();
+    setStats((st) => ({ total: st.total + 1, days: { ...st.days, [day]: (st.days[day] || 0) + 1 } }));
+  }, [remaining]);
 
   // Apply look to the page
   useEffect(() => {
@@ -103,18 +130,20 @@ export default function App() {
   // Timer tick
   useEffect(() => {
     if (!running) return undefined;
-    const id = setInterval(() => {
-      setRemaining((r) => {
-        if (r <= 1) {
-          setRunning(false);
-          setStatus("Session complete. Take a short break.");
-          return 0;
-        }
-        return r - 1;
-      });
-    }, 1000);
+    const id = setInterval(() => setRemaining((r) => (r > 0 ? r - 1 : 0)), 1000);
     return () => clearInterval(id);
   }, [running]);
+  // Phases: focus -> break -> focus
+  useEffect(() => {
+    if (!running || remaining > 0) return;
+    if (mode === "focus" && S.breakMin > 0) {
+      setMode("break"); setRemaining(S.breakMin * 60); setStatus("Break time.");
+    } else if (mode === "break") {
+      setRunning(false); setMode("focus"); setRemaining(totalSec); setStatus("Break over. Ready for the next session.");
+    } else {
+      setRunning(false); setRemaining(totalSec); setStatus("Session complete.");
+    }
+  }, [remaining, running, mode]);
 
   // Title, media panel and silent track follow the timer
   useEffect(() => {
@@ -141,11 +170,13 @@ export default function App() {
     }
   }
   function reset() {
+    setMode("focus");
     setRunning(false);
     setRemaining(totalSec);
     setStatus("");
   }
   function pickPreset(index) {
+    setMode("focus");
     setRunning(false);
     update({ selected: index });
     setRemaining(S.presets[index] * 60);
@@ -164,7 +195,7 @@ export default function App() {
       callback: (resp) => {
         if (resp.access_token) {
           tokenRef.current = resp.access_token;
-          setCalConnected(true);
+          setCalConnected(true); update({ calConnected: true });
           loadToday();
         }
       },
@@ -212,6 +243,12 @@ export default function App() {
     "--lg-blur": `${Math.max(0, S.glassBlur / 10)}px`,
   };
 
+  const timed = (events || []).filter((e) => e.start && e.start.dateTime);
+  const cur = timed.find((e) => new Date(e.start.dateTime) <= now && now < new Date(e.end.dateTime));
+  const curLeft = cur ? Math.max(0, Math.floor((new Date(cur.end.dateTime) - now) / 1000)) : 0;
+  const showCalTimer = S.useCal && events !== null;
+  const today = stats.days[new Date(now).toDateString()] || 0;
+
   return (
     <>
       <div className="mesh" aria-hidden="true"><i /><i /><i /><i /></div>
@@ -226,22 +263,30 @@ export default function App() {
             <img src="/logo-mark.svg" alt="" width="26" height="26" className="app-logo" />,
             <ToolbarTitle title="Focuzzz" subtitle={running ? fmt(remaining) : "Ready"} />,
             "spacer",
+            <Button key="tutor" onClick={() => setTutorOpen((o) => !o)}>{tutorOpen ? "Close tutor" : "Tutor"}</Button>,
             [{ label: "Settings", icon: gear, onSelect: () => setSettingsOpen(true) }],
           ]}
         />
       </header>
 
       <main className="app">
-        <div className={running ? "label running" : "label"}><span className="dot" />{running ? "Focusing" : "Focuzzz"}</div>
+        <div className={running ? "label running" : "label"}><span className="dot" />{mode === "break" ? "Break" : running ? "Focusing" : "Focuzzz"}</div>
 
         <button className="buddy" type="button" aria-label="Study buddy, tap to eat"
           data-anim={eating ? "eat" : running ? "sit" : "idle"}
           onClick={() => setEating(true)} onAnimationEnd={() => setEating(false)} />
         <div className="clock-wrap">
-          <div className={frosted ? "time frosted" : "time"} aria-label={`Time left ${fmt(remaining)}`}>{fmt(remaining)}</div>
+          {showCalTimer ? (
+            <div className="time-cal">
+              {cur ? (<>{cur.summary || "Untitled"}<small>{fmtSpan(curLeft)} left</small></>) : "Nothing scheduled now"}
+            </div>
+          ) : (
+            <div className={frosted ? "time frosted" : "time"} aria-label={`Time left ${fmt(remaining)}`}>{fmt(remaining)}</div>
+          )}
         </div>
 
         <div className="status">{status}</div>
+        <div className="stats">Studied {fmtSpan(today)} today · {fmtSpan(stats.total)} total</div>
 
         <SegmentedControl
           aria-label="Session length"
@@ -259,11 +304,11 @@ export default function App() {
           {S.showCal && (
             <Glass className="panel" variant={S.glassVariant} style={glassVars}>
               <div className="label">Today</div>
-              {!calConnected && <div className="row"><Button onClick={connectCalendar}>Connect Google Calendar</Button></div>}
+              {!calConnected && <div className="row"><Button onClick={connectCalendar}>{S.calConnected ? "Reconnect Google Calendar" : "Connect Google Calendar"}</Button></div>}
               {events && (events.length ? (
                 <ul>
                   {events.map((ev) => (
-                    <li key={ev.id}>
+                    <li key={ev.id} className={cur && cur.id === ev.id ? "now" : undefined}>
                       <span>{ev.summary || "Untitled"}</span>
                       <span>{ev.start.dateTime ? new Date(ev.start.dateTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "All day"}</span>
                     </li>
@@ -285,11 +330,19 @@ export default function App() {
             </Glass>
           )}
         </div>
-        <Tutor />
       </main>
+      <Tutor open={tutorOpen} onClose={() => setTutorOpen(false)} limit={S.tutorLimit} context={S.tutorContext} />
 
       <Sheet aria-label="Settings" open={settingsOpen} onOpenChange={setSettingsOpen}>
         <div className="settings">
+          <div className="group">
+            <div className="group-title">STUDY</div>
+            <label className="field">Use calendar instead of timer<Switch aria-label="Use calendar instead of timer" checked={S.useCal} onCheckedChange={(v) => update({ useCal: v })} /></label>
+            {!calConnected && <p className="muted">Connect Google Calendar on the main screen first.</p>}
+            <label className="field">Break length (min)<input type="number" min="0" max="60" value={S.breakMin} onChange={(e) => update({ breakMin: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })} /></label>
+            <label className="field">Tutor messages per day<input type="number" min="1" max="500" value={S.tutorLimit} onChange={(e) => update({ tutorLimit: Math.max(1, Math.min(500, Number(e.target.value) || 1)) })} /></label>
+            <label className="field tutor-memory">Tutor memory (always kept in mind)<textarea aria-label="Tutor memory" value={S.tutorContext} onChange={(e) => update({ tutorContext: e.target.value.slice(0, 1500) })} placeholder="e.g. I study biology for an exam on cells. Explain with simple examples." /></label>
+          </div>
           <section className="group">
             <div className="group-title">BACKGROUND</div>
             <div className="palette" role="group" aria-label="Background color">
