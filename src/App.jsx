@@ -20,7 +20,7 @@ const FONTS = ["Silkscreen", "Doto", "Inter", "Archivo", "Roboto Flex", "Space G
 const DEFAULTS = {
   palette: 0, speed: 0.6, grain: 0.55, digit: "#ffffff",
   presets: [15, 25, 45], selected: 1,
-  showCal: true, showNotes: true, notes: "", uiScale: 1, breakMin: 5, useCal: false, calConnected: false, tutorLimit: 30, tutorContext: "",
+  showCal: true, showNotes: true, notes: "", uiSize: null, breakMin: 5, useCal: false, calConnected: false, tutorLimit: 30, tutorContext: "",
   clockFont: "Silkscreen", clockWeight: 700, clockWidth: 1.4, clockStyle: "glass",
   glassVariant: "regular", glassTint: "#ffffff", glassDepth: 0.55, glassBlur: 22,
 };
@@ -95,6 +95,17 @@ export default function App() {
   const [mode, setMode] = useState("focus");
   const [view, setView] = useState("clock");
   const [fsMode, setFsMode] = useState(false);
+  const [wide, setWide] = useState(() => window.matchMedia("(min-width: 521px)").matches);
+  const uiScale = S.uiSize ?? (wide ? 0.8 : 1);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 521px)");
+    const onChange = () => setWide(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  useEffect(() => {
+    document.documentElement.style.setProperty("--ui-scale", String(uiScale));
+  }, [uiScale]);
   const fsActive = fsMode && view === "clock";
   const [stats, setStats] = useState(loadStats);
   const [now, setNow] = useState(() => Date.now());
@@ -183,7 +194,6 @@ export default function App() {
     st.setProperty("--clock-weight", String(S.clockWeight));
     st.setProperty("--clock-width", String(S.clockWidth));
     st.setProperty("--glass-blur", `${S.glassBlur}px`);
-    st.setProperty("--ui-scale", String(S.uiScale || 1));
   }, [S]);
 
   useEffect(() => {
@@ -427,8 +437,8 @@ export default function App() {
         <div className="settings">
           <div className="group">
             <div className="group-title">TEXT AND ELEMENT SIZE</div>
-            <label className="field">Size<Slider aria-label="Size" min={0.8} max={1.3} step={0.05} value={S.uiScale} onValueChange={(v) => update({ uiScale: v })} style={{ width: 200 }} /></label>
-            <p className="muted">{Math.round(S.uiScale * 100)}%</p>
+            <label className="field">Size<Slider aria-label="Size" min={0.8} max={1.3} step={0.05} value={uiScale} onValueChange={(v) => update({ uiSize: v })} style={{ width: 200 }} /></label>
+            <p className="muted">{Math.round(uiScale * 100)}%</p>
           </div>
           <div className="group">
             <div className="group-title">STATS</div>
