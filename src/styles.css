@@ -153,9 +153,10 @@ body {
 
 /* Phone layout */
 @media (max-width: 520px) {
-  .app { gap: 28px; padding: 84px 16px 40px; }
+  .app { gap: 12px; padding: 84px 16px 40px; }
   .time { font-size: clamp(56px, 15vw, 120px); }
-  .clock-wrap { padding: 16px 0; }
+  .clock-wrap { padding: 0; }
+  .buddy { margin: 0 auto; }
   .widgets { max-width: 100%; }
   .panel { padding: 20px; border-radius: 24px; }
   .controls { gap: 10px; }
