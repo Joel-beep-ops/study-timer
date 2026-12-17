@@ -14,7 +14,7 @@ export async function onRequestPost({ request, env }) {
         .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
         .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) })),
     ];
-    const out = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", { messages, max_tokens: 400 });
+    const out = await env.AI.run("@cf/meta/llama-3.2-3b-instruct", { messages, max_tokens: 400 });
     return Response.json({ reply: out.response || "" });
   } catch (e) {
     return Response.json({ error: "Tutor error: " + (e && e.message ? e.message : String(e)) + (env.AI ? "" : " (AI binding missing)") }, { status: 500 });
