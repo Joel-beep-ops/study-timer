@@ -244,3 +244,39 @@ body {
 .bottom-nav { display: flex !important; position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 15; width: min(420px, calc(100vw - 32px)); }
 .app { padding-bottom: 120px; }
 .tutor-drawer.page { position: relative; top: auto; right: auto; bottom: auto; width: 100%; max-width: 560px; height: min(70vh, 640px); min-height: 420px; transform: none; padding: 20px; border: 1px solid rgba(255,255,255,0.14); border-radius: 28px; background: rgba(255,255,255,0.08); }
+
+/* Pages */
+.page { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 20px; }
+.page[hidden] { display: none; }
+.page-title { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+.stats-line { margin: 0; font-size: 16px; color: rgba(255,255,255,0.8); }
+
+/* Header text reads on light and dark backgrounds */
+.header { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,0.35); }
+.tutor-drawer.page { z-index: auto; }
+
+/* Layout fixes: no sideways scroll on phone */
+.page, .settings, .settings .group, .tutor-drawer.page { min-width: 0; max-width: 100%; }
+.settings .field { flex-wrap: wrap; }
+.settings .field input[type="number"] { max-width: 100%; }
+.settings .field input, .tutor-drawer .tutor-form input { min-width: 0; }
+.tutor-drawer.page .tutor-usage { min-width: 0; }
+
+/* Clip glass effects that extend past the screen edge */
+html { overflow-x: hidden; }
+.app, .page, .tutor-drawer { overflow-x: clip; }
+
+/* More space on every page */
+.app { gap: 36px; padding: 110px 24px 150px; }
+.page { gap: 32px; }
+.widgets { gap: 24px; }
+.panel { padding: 30px; gap: 18px; }
+.settings { gap: 40px; }
+.settings .group { gap: 18px; }
+.bottom-nav svg { width: 24px; height: 24px; }
+@media (max-width: 520px) {
+  .app { gap: 30px; padding: 104px 22px 150px; }
+  .page { gap: 28px; }
+  .panel { padding: 26px; }
+  .settings { gap: 40px; }
+}

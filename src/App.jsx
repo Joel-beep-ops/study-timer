@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Tutor from "./Tutor.jsx";
-import { Button, Glass, SegmentedControl, Select, Sheet, Slider, Switch, TabBar, Toolbar, ToolbarTitle } from "glisse";
+import { Button, Glass, SegmentedControl, Select, Slider, Switch, TabBar, Toolbar, ToolbarTitle } from "glisse";
 
 // ---------- Presets ----------
 const PALETTES = [
@@ -51,22 +51,22 @@ const GOOGLE_CLIENT_ID = "52551401453-eh8p14bfb4h33rjc9h12elf4uvrhdkg7.apps.goog
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
 const timerIcon = (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="url(#focuzzz-grad)" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
     <circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9.5 2.5h5" />
   </svg>
 );
 const tutorIcon = (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="url(#focuzzz-grad)" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
     <path d="M4 5h16v11H9l-5 4z" />
   </svg>
 );
 const notesIcon = (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="url(#focuzzz-grad)" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
     <rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" />
   </svg>
 );
 const gear = (
-  <svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="url(#focuzzz-grad)" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
     <path d="M14.24 7.03 L16.42 7.34 L16.42 10.66 L14.24 10.97 L14.10 11.31 L15.42 13.07 L13.07 15.42 L11.31 14.10 L10.97 14.24 L10.66 16.42 L7.34 16.42 L7.03 14.24 L6.69 14.10 L4.93 15.42 L2.58 13.07 L3.90 11.31 L3.76 10.97 L1.58 10.66 L1.58 7.34 L3.76 7.03 L3.90 6.69 L2.58 4.93 L4.93 2.58 L6.69 3.90 L7.03 3.76 L7.34 1.58 L10.66 1.58 L10.97 3.76 L11.31 3.90 L13.07 2.58 L15.42 4.93 L14.10 6.69 Z" />
     <circle cx="9" cy="9" r="2.4" />
   </svg>
@@ -85,7 +85,6 @@ function fmtSpan(sec) {
 export default function App() {
   const [S, setS] = useState(loadSettings);
   const [photo, setPhoto] = useState(loadPhoto);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [eating, setEating] = useState(false);
   const [remaining, setRemaining] = useState(() => (loadSettings().presets[loadSettings().selected] || 25) * 60);
   const [running, setRunning] = useState(false);
@@ -266,6 +265,15 @@ export default function App() {
 
   return (
     <>
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+        <defs>
+          <linearGradient id="focuzzz-grad" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stopColor="#1d4f6b" />
+            <stop offset="0.5" stopColor="#2e7a86" />
+            <stop offset="1" stopColor="#e8a33a" />
+          </linearGradient>
+        </defs>
+      </svg>
       <div className="mesh" aria-hidden="true"><i /><i /><i /><i /></div>
       <div className="photo" aria-hidden="true" style={{ display: photo ? "block" : "none" }} />
       <div className="grain" aria-hidden="true" />
@@ -277,8 +285,6 @@ export default function App() {
           items={[
             <img src="/logo-mark.svg" alt="" width="26" height="26" className="app-logo" />,
             <ToolbarTitle title="Focuzzz" subtitle={running ? fmt(remaining) : "Ready"} />,
-            "spacer",
-            [{ label: "Settings", icon: gear, onSelect: () => setSettingsOpen(true) }],
           ]}
         />
       </header>
@@ -286,7 +292,9 @@ export default function App() {
       <main className="app">
         {view === "clock" && (
           <>
-        <div className={running ? "label running" : "label"}><span className="dot" />{mode === "break" ? "Break" : running ? "Focusing" : "Focuzzz"}</div>
+        {(running || mode === "break") && (
+          <div className={running ? "label running" : "label"}><span className="dot" />{mode === "break" ? "Break" : "Focusing"}</div>
+        )}
 
         <button className="buddy" type="button" aria-label="Study buddy, tap to eat"
           data-anim={eating ? "eat" : running ? "sit" : "idle"}
@@ -302,7 +310,6 @@ export default function App() {
         </div>
 
         <div className="status">{status}</div>
-        <div className="stats">Studied {fmtSpan(today)} today · {fmtSpan(stats.total)} total</div>
 
         <SegmentedControl
           aria-label="Session length"
@@ -339,6 +346,7 @@ export default function App() {
         )}
         {view === "notes" && (
           <div className="widgets">
+            <h2 className="page-title">Notes</h2>
           {S.showNotes && (
             <Glass className="panel" variant={S.glassVariant} style={glassVars}>
               <div className="label">Notes</div>
@@ -353,24 +361,16 @@ export default function App() {
           </div>
         )}
         <div hidden={view !== "chat"}>
+          <h2 className="page-title">Chat</h2>
           <Tutor open page onClose={() => setView("clock")} limit={S.tutorLimit} context={S.tutorContext} />
         </div>
-      </main>
-      <TabBar
-        className="bottom-nav"
-        aria-label="Main navigation"
-        value={settingsOpen ? "settings" : view}
-        onValueChange={(v) => (v === "settings" ? setSettingsOpen(true) : setView(v))}
-        items={[
-          { value: "clock", label: "Clock", icon: timerIcon },
-          { value: "notes", label: "Notes", icon: notesIcon },
-          { value: "chat", label: "Chat", icon: tutorIcon },
-          { value: "settings", label: "Settings", icon: gear },
-        ]}
-      />
-
-      <Sheet aria-label="Settings" open={settingsOpen} onOpenChange={setSettingsOpen}>
+      <section className="page" hidden={view !== "settings"} aria-label="Settings">
+        <h2 className="page-title">Settings</h2>
         <div className="settings">
+          <div className="group">
+            <div className="group-title">STATS</div>
+            <p className="stats-line">Studied {fmtSpan(today)} today · {fmtSpan(stats.total)} total</p>
+          </div>
           <div className="group">
             <div className="group-title">STUDY</div>
             <label className="field">Use calendar instead of timer<Switch aria-label="Use calendar instead of timer" checked={S.useCal} onCheckedChange={(v) => update({ useCal: v })} /></label>
@@ -397,6 +397,7 @@ export default function App() {
             <label className="field">Background photo<input type="file" accept="image/*" onChange={onPhoto} /></label>
             <div className="row"><Button onClick={removePhoto}>Remove photo</Button><Button onClick={() => resetKeys(["palette", "speed", "grain"])}>Reset background</Button></div>
           </section>
+
 
           <section className="group">
             <div className="group-title">CLOCK</div>
@@ -461,9 +462,22 @@ export default function App() {
             </label>
           </section>
 
-          <div className="row"><Button variant="filled" onClick={() => setSettingsOpen(false)}>Done</Button><Button destructive onClick={() => { setS({ ...DEFAULTS }); setRemaining(DEFAULTS.presets[DEFAULTS.selected] * 60); setRunning(false); }}>Reset all settings</Button></div>
+          <div className="row"><Button variant="filled" onClick={() => setView("clock")}>Done</Button><Button destructive onClick={() => { setS({ ...DEFAULTS }); setRemaining(DEFAULTS.presets[DEFAULTS.selected] * 60); setRunning(false); }}>Reset all settings</Button></div>
         </div>
-      </Sheet>
+      </section>
+      <TabBar
+        className="bottom-nav"
+        aria-label="Main navigation"
+        value={view}
+        onValueChange={(v) => setView(v)}
+        items={[
+          { value: "clock", label: "Clock", icon: timerIcon },
+          { value: "notes", label: "Notes", icon: notesIcon },
+          { value: "chat", label: "Chat", icon: tutorIcon },
+          { value: "settings", label: "Settings", icon: gear },
+        ]}
+      />
+      </main>
     </>
   );
 }

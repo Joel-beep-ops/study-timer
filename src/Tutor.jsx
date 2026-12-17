@@ -17,7 +17,7 @@ function bumpUsage() {
   return u;
 }
 
-export default function Tutor({ open, onClose, limit, context }) {
+export default function Tutor({ open, onClose, limit, context, page }) {
   const [msgs, setMsgs] = useState([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,7 +49,7 @@ export default function Tutor({ open, onClose, limit, context }) {
   }
 
   return (
-    <aside className={"tutor-drawer" + (open ? " open" : "")} aria-label="Study tutor" aria-hidden={!open}>
+    <aside className={"tutor-drawer" + (open ? " open" : "") + (page ? " page" : "")} aria-label="Study tutor" aria-hidden={!open}>
       <div className="tutor-head">
         <strong>Study tutor</strong>
         <button type="button" onClick={onClose} aria-label="Close tutor">×</button>
