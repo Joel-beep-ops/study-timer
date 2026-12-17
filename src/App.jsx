@@ -129,6 +129,7 @@ export default function App() {
     try { return JSON.parse(localStorage.getItem(ACCT_KEY)); } catch { return null; }
   });
   const [syncMsg, setSyncMsg] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [cookieOk, setCookieOk] = useState(() => {
     try { return !!localStorage.getItem("focuzzz-cookies-ok"); } catch { return true; }
   });
@@ -189,6 +190,16 @@ export default function App() {
     setAccount(null);
     setSyncMsg("");
     if (token) fetch("/api/session", { method: "DELETE", headers: { authorization: "Bearer " + token } }).catch(() => {});
+  }
+  async function deleteSyncedData() {
+    const token = account && account.session;
+    try {
+      const r = await fetch("/api/sync", { method: "DELETE", headers: { authorization: "Bearer " + token } });
+      if (!r.ok) { setSyncMsg("Could not delete. Try again."); return; }
+      setConfirmDelete(false);
+      signOut();
+      setSyncMsg("");
+    } catch { setSyncMsg("Could not delete. Try again."); }
   }
   // First load: pull the saved account's data
   useEffect(() => {
@@ -573,7 +584,20 @@ export default function App() {
                 <div className="account-avatar" aria-hidden="true">{(account.name || "?").charAt(0).toUpperCase()}</div>
                 <h3>{account.name}</h3>
                 <p className="muted"><span className="sync-dot" />{syncMsg || "Synced across your devices"}</p>
-                <Button onClick={signOut}>Sign out</Button>
+                <div className="row">
+                  <Button onClick={signOut}>Sign out</Button>
+                </div>
+                {!confirmDelete ? (
+                  <button type="button" className="danger-link" onClick={() => setConfirmDelete(true)}>Delete my synced data</button>
+                ) : (
+                  <div className="confirm-delete">
+                    <p>This removes your synced settings, notes and stats from our server and signs you out. Data on this device stays. This can't be undone.</p>
+                    <div className="row">
+                      <Button destructive onClick={deleteSyncedData}>Yes, delete</Button>
+                      <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
+                    </div>
+                  </div>
+                )}
               </>
             ) : (
               <>

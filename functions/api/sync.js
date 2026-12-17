@@ -48,3 +48,17 @@ export async function onRequestPut({ request, env }) {
     return Response.json({ error: "Sync error: " + (e && e.message ? e.message : String(e)) }, { status: 500 });
   }
 }
+
+// Deletes everything synced for this account and ends all its sessions.
+export async function onRequestDelete({ request, env }) {
+  try {
+    const uid = await userFromSession(request, env);
+    if (!uid) return Response.json({ error: "Please sign in again." }, { status: 401 });
+    await ensureTable(env.DB);
+    await env.DB.prepare("DELETE FROM sync WHERE user_id = ?").bind(uid).run();
+    await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(uid).run();
+    return Response.json({ ok: true });
+  } catch (e) {
+    return Response.json({ error: "Delete error: " + (e && e.message ? e.message : String(e)) }, { status: 500 });
+  }
+}
