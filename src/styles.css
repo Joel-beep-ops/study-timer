@@ -228,3 +228,14 @@ body {
   .panel li { padding: 16px 0; }
   .settings { gap: 30px; }
 }
+
+/* Bottom tab bar (phone only) */
+.bottom-nav { display: none; }
+@media (max-width: 520px) {
+  .bottom-nav {
+    display: flex; position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 15;
+    width: min(360px, calc(100vw - 32px));
+  }
+  .app { padding-bottom: 120px; }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Tutor from "./Tutor.jsx";
-import { Button, Glass, SegmentedControl, Select, Sheet, Slider, Switch, Toolbar, ToolbarTitle } from "glisse";
+import { Button, Glass, SegmentedControl, Select, Sheet, Slider, Switch, TabBar, Toolbar, ToolbarTitle } from "glisse";
 
 // ---------- Presets ----------
 const PALETTES = [
@@ -50,6 +50,16 @@ function silentWavUrl() {
 const GOOGLE_CLIENT_ID = "52551401453-eh8p14bfb4h33rjc9h12elf4uvrhdkg7.apps.googleusercontent.com";
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
+const timerIcon = (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9.5 2.5h5" />
+  </svg>
+);
+const tutorIcon = (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 5h16v11H9l-5 4z" />
+  </svg>
+);
 const gear = (
   <svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
     <path d="M14.24 7.03 L16.42 7.34 L16.42 10.66 L14.24 10.97 L14.10 11.31 L15.42 13.07 L13.07 15.42 L11.31 14.10 L10.97 14.24 L10.66 16.42 L7.34 16.42 L7.03 14.24 L6.69 14.10 L4.93 15.42 L2.58 13.07 L3.90 11.31 L3.76 10.97 L1.58 10.66 L1.58 7.34 L3.76 7.03 L3.90 6.69 L2.58 4.93 L4.93 2.58 L6.69 3.90 L7.03 3.76 L7.34 1.58 L10.66 1.58 L10.97 3.76 L11.31 3.90 L13.07 2.58 L15.42 4.93 L14.10 6.69 Z" />
@@ -331,6 +341,20 @@ export default function App() {
           )}
         </div>
       </main>
+      <TabBar
+        className="bottom-nav"
+        aria-label="Main navigation"
+        value={tutorOpen ? "tutor" : settingsOpen ? "settings" : "timer"}
+        onValueChange={(v) => {
+          setTutorOpen(v === "tutor");
+          setSettingsOpen(v === "settings");
+        }}
+        items={[
+          { value: "timer", label: "Timer", icon: timerIcon },
+          { value: "tutor", label: "Tutor", icon: tutorIcon },
+          { value: "settings", label: "Settings", icon: gear },
+        ]}
+      />
       <Tutor open={tutorOpen} onClose={() => setTutorOpen(false)} limit={S.tutorLimit} context={S.tutorContext} />
 
       <Sheet aria-label="Settings" open={settingsOpen} onOpenChange={setSettingsOpen}>
