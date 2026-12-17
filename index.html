@@ -31,7 +31,8 @@
     }
     * { box-sizing: border-box; }
 
-    html, body { margin: 0; }
+    html { margin: 0; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body { margin: 0; -webkit-overflow-scrolling: touch; }
     body {
       min-height: 100vh;
       font-family: var(--font);
@@ -271,6 +272,8 @@
       max-width: 560px;
       max-height: calc(100vh - 48px);
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       background: rgba(20, 20, 20, 0.6);
       border: 1px solid var(--glass-line);
       border-radius: 28px;
@@ -398,7 +401,21 @@
       background: #fff;
     }
 
+    /* Advanced settings: collapsed by default */
+    .advanced { width: 100%; display: flex; flex-direction: column; gap: 22px; }
+    .advanced summary {
+      cursor: pointer;
+      font-size: 17px;
+      font-weight: 600;
+      padding: 6px 0;
+      list-style: none;
+    }
+    .advanced summary::-webkit-details-marker { display: none; }
+    .advanced summary::after { content: " +"; color: var(--muted); }
+    .advanced[open] summary::after { content: " –"; }
+
     @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
       .mesh i { animation: none; }
       .buddy * { animation: none !important; }
     }
@@ -494,12 +511,6 @@
       <div class="group">
         <div class="group-title">BACKGROUND</div>
         <div class="palette" id="palette" role="group" aria-label="Background color"></div>
-        <label class="field">Motion speed
-          <input type="range" id="speed" min="0.25" max="3" step="0.25">
-        </label>
-        <label class="field">Grain
-          <input type="range" id="grain" min="0" max="1" step="0.05">
-        </label>
       </div>
 
       <div class="group">
@@ -521,15 +532,6 @@
             <option>Monoton</option><option>Silkscreen</option>
           </select>
         </label>
-        <label class="field">Weight
-          <select id="clockWeight">
-            <option value="300">Light</option><option value="400">Regular</option>
-            <option value="700">Bold</option><option value="900">Black</option>
-          </select>
-        </label>
-        <label class="field">Width (stretch)
-          <input type="range" id="clockWidth" min="0.6" max="1.6" step="0.05">
-        </label>
         <label class="field">Style
           <select id="clockStyle">
             <option value="glass">Frosted glass</option>
@@ -538,6 +540,28 @@
         </label>
         <label class="field">Digit color<input type="color" id="digit"></label>
       </div>
+
+      <details class="advanced">
+        <summary>Advanced</summary>
+
+        <div class="group">
+          <div class="group-title">MOTION AND CLOCK</div>
+          <label class="field">Motion speed
+            <input type="range" id="speed" min="0.25" max="3" step="0.25">
+          </label>
+          <label class="field">Grain
+            <input type="range" id="grain" min="0" max="1" step="0.05">
+          </label>
+          <label class="field">Clock weight
+            <select id="clockWeight">
+              <option value="300">Light</option><option value="400">Regular</option>
+              <option value="700">Bold</option><option value="900">Black</option>
+            </select>
+          </label>
+          <label class="field">Clock width
+            <input type="range" id="clockWidth" min="0.6" max="1.6" step="0.05">
+          </label>
+        </div>
 
       <div class="group">
         <div class="group-title">GLASS</div>
@@ -556,6 +580,7 @@
         </label>
         <p class="empty" style="margin:0;">Liquid glass bends light at the edges. It works in Chrome and Edge; Safari and Firefox show frosted glass only.</p>
       </div>
+      </details>
 
       <div class="group">
         <div class="group-title">BACKGROUND IMAGE</div>
