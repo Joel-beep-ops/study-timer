@@ -75,6 +75,11 @@ const gear = (
 
 const STATS_KEY = "focuzzz-stats";
 const GCAL_KEY = "focuzzz-gcal";
+const ACCT_KEY = "focuzzz-account";
+function decodeJwt(t) {
+  const b = t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+  return JSON.parse(decodeURIComponent(atob(b).split("").map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")));
+}
 function loadStats() {
   try { const s = JSON.parse(localStorage.getItem(STATS_KEY)); if (s && s.days) return s; } catch {}
   return { total: 0, days: {} };
@@ -119,11 +124,80 @@ export default function App() {
   const [now, setNow] = useState(() => Date.now());
   const tokenRef = useRef(null);
   const expRef = useRef(0);
+  const gsiRef = useRef(null);
+  const [account, setAccount] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(ACCT_KEY)); } catch { return null; }
+  });
+  const [syncMsg, setSyncMsg] = useState("");
   const audioRef = useRef(null);
   const [audioSrc] = useState(() => silentWavUrl());
 
   const totalSec = (S.presets[S.selected] || 25) * 60;
   const update = (patch) => setS((prev) => ({ ...prev, ...patch }));
+
+  // Account sync (Google sign-in, saved in a database)
+  function handleCred(resp) {
+    const info = decodeJwt(resp.credential);
+    const acc = { name: info.name || info.email, email: info.email, token: resp.credential, exp: info.exp * 1000 };
+    try { localStorage.setItem(ACCT_KEY, JSON.stringify(acc)); } catch {}
+    setAccount(acc);
+    pull(acc.token);
+  }
+  async function pull(token) {
+    try {
+      const r = await fetch("/api/sync", { headers: { authorization: "Bearer " + token } });
+      if (r.status === 401) { setSyncMsg("Please sign in again."); return; }
+      const d = await r.json();
+      if (d.data && d.data.settings) {
+        setS({ ...DEFAULTS, ...d.data.settings });
+        if (d.data.stats) setStats(d.data.stats);
+        setSyncMsg("Synced");
+      } else {
+        await push(token);
+      }
+    } catch { setSyncMsg("Could not sync"); }
+  }
+  async function push(token) {
+    try {
+      const r = await fetch("/api/sync", {
+        method: "PUT",
+        headers: { "content-type": "application/json", authorization: "Bearer " + token },
+        body: JSON.stringify({ data: { settings: S, stats } }),
+      });
+      setSyncMsg(r.ok ? "Synced" : "Could not sync");
+    } catch { setSyncMsg("Could not sync"); }
+  }
+  function signOut() {
+    try { localStorage.removeItem(ACCT_KEY); } catch {}
+    setAccount(null);
+    setSyncMsg("");
+  }
+  // First load: pull the saved account's data
+  useEffect(() => {
+    if (account && account.exp > Date.now()) pull(account.token);
+  }, []);
+  // Save changes to the account (a few seconds after the last change)
+  useEffect(() => {
+    if (!account || account.exp < Date.now()) return undefined;
+    const id = setTimeout(() => push(account.token), 2000);
+    return () => clearTimeout(id);
+  }, [S, stats]);
+  // Show the Google sign-in button while signed out
+  useEffect(() => {
+    if (account) return undefined;
+    let tries = 0;
+    const iv = setInterval(() => {
+      tries += 1;
+      if (window.google && window.google.accounts && window.google.accounts.id && gsiRef.current) {
+        clearInterval(iv);
+        window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCred });
+        window.google.accounts.id.renderButton(gsiRef.current, { theme: "outline", size: "large", shape: "pill", text: "signin_with" });
+      } else if (tries > 40) {
+        clearInterval(iv);
+      }
+    }, 250);
+    return () => clearInterval(iv);
+  }, [account]);
 
   // Clock-only fullscreen
   useEffect(() => {
@@ -475,6 +549,20 @@ export default function App() {
       <section className="page" hidden={view !== "settings"} aria-label="Settings">
         <h2 className="page-title">Settings</h2>
         <div className="settings">
+          <div className="group">
+            <div className="group-title">ACCOUNT AND SYNC</div>
+            {account ? (
+              <>
+                <p className="stats-line">Signed in as {account.name}{syncMsg ? " · " + syncMsg : ""}</p>
+                <div className="row"><Button onClick={signOut}>Sign out</Button></div>
+              </>
+            ) : (
+              <>
+                <p className="muted">Sign in to keep your notes, stats and settings on all your devices.</p>
+                <div ref={gsiRef} />
+              </>
+            )}
+          </div>
           <div className="group">
             <div className="group-title">TEXT AND ELEMENT SIZE</div>
             <label className="field">Size<Slider aria-label="Size" min={0.8} max={1.3} step={0.05} value={uiScale} onValueChange={(v) => update({ uiSize: v })} style={{ width: 200 }} /></label>
