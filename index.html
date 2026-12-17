@@ -10,6 +10,11 @@
       --g2: #0d6b64;
       --g3: #03200f;
       --g4: #0a4a45;
+      --c1: #0d6b64;
+      --c2: #03200f;
+      --speed: 1;
+      --grain: 0.55;
+      --digit: #ffffff;
       --fg: #ffffff;
       --muted: rgba(255, 255, 255, 0.62);
       --glass: rgba(255, 255, 255, 0.08);
@@ -25,12 +30,12 @@
       font-family: var(--font);
       color: var(--fg);
       background-color: var(--g3);
-      padding: max(32px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) max(40px, env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+      padding: max(72px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) max(40px, env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 56px;
+      gap: 48px;
       position: relative;
       overflow-x: hidden;
       isolation: isolate;
@@ -52,27 +57,26 @@
       border-radius: 50%;
       opacity: 0.95;
     }
-    .mesh i:nth-child(1) { background: var(--g1); left: -20%; top: -25%; animation: float1 6s ease-in-out infinite alternate; }
-    .mesh i:nth-child(2) { background: var(--g2); right: -25%; top: -10%; animation: float2 7s ease-in-out infinite alternate; }
-    .mesh i:nth-child(3) { background: var(--g4); left: -10%; bottom: -30%; animation: float3 6.5s ease-in-out infinite alternate; }
-    .mesh i:nth-child(4) { background: var(--g2); right: -20%; bottom: -25%; opacity: 0.7; animation: float4 8s ease-in-out infinite alternate; }
+    .mesh i:nth-child(1) { background: var(--g1); left: -20%; top: -25%; animation: float1 calc(6s / var(--speed)) ease-in-out infinite alternate; }
+    .mesh i:nth-child(2) { background: var(--g2); right: -25%; top: -10%; animation: float2 calc(7s / var(--speed)) ease-in-out infinite alternate; }
+    .mesh i:nth-child(3) { background: var(--g4); left: -10%; bottom: -30%; animation: float3 calc(6.5s / var(--speed)) ease-in-out infinite alternate; }
+    .mesh i:nth-child(4) { background: var(--g2); right: -20%; bottom: -25%; opacity: 0.7; animation: float4 calc(8s / var(--speed)) ease-in-out infinite alternate; }
     @keyframes float1 { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(35vw, 20vh) scale(1.15); } }
     @keyframes float2 { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(-30vw, 35vh) scale(0.9); } }
     @keyframes float3 { 0% { transform: translate(0, 0) scale(1.05); } 100% { transform: translate(40vw, -25vh) scale(0.95); } }
     @keyframes float4 { 0% { transform: translate(0, 0) scale(0.95); } 100% { transform: translate(-35vw, -30vh) scale(1.1); } }
 
-    /* Strong grain on top */
+    /* Grain on top */
     body::after {
       content: "";
       position: fixed;
       inset: 0;
       z-index: -1;
       pointer-events: none;
-      opacity: 0.55;
+      opacity: var(--grain);
       mix-blend-mode: soft-light;
       background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
     }
-
 
     /* Header */
     .label {
@@ -93,7 +97,6 @@
     }
     .running .dot { background: var(--accent); box-shadow: 0 0 14px var(--accent); }
 
-    /* Big time */
     .time {
       font-size: clamp(104px, 26vw, 220px);
       font-weight: 700;
@@ -101,8 +104,8 @@
       letter-spacing: -0.04em;
       line-height: 1;
       text-align: center;
+      color: var(--digit);
     }
-
     .status {
       font-size: 18px;
       color: var(--muted);
@@ -110,15 +113,18 @@
       text-align: center;
     }
 
-    /* Glass pill controls */
+    /* Buttons */
     .row {
       display: flex;
       gap: 14px;
       flex-wrap: wrap;
       justify-content: center;
     }
-    button {
+    button, input[type="number"], textarea {
       font: inherit;
+      color: var(--fg);
+    }
+    button {
       font-size: 18px;
       font-weight: 600;
       padding: 18px 34px;
@@ -126,7 +132,6 @@
       border-radius: 999px;
       border: 1px solid var(--glass-line);
       background: var(--glass);
-      color: var(--fg);
       cursor: pointer;
       backdrop-filter: blur(18px) saturate(140%);
       -webkit-backdrop-filter: blur(18px) saturate(140%);
@@ -138,29 +143,9 @@
     button.primary { background: #fff; color: #000; border-color: #fff; }
     button.primary:hover { background: #f2f2f2; }
     button.choice[aria-pressed="true"] { background: #fff; color: #000; border-color: #fff; }
+    button.small { font-size: 15px; padding: 10px 18px; min-width: 0; }
 
-    /* Color swatches */
-    .palette {
-      display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
-      justify-content: center;
-      max-width: 520px;
-    }
-    .swatch {
-      width: 44px;
-      height: 44px;
-      min-width: 44px;
-      padding: 0;
-      border-radius: 50%;
-      border: 3px solid transparent;
-      background: linear-gradient(135deg, var(--c1), var(--c2));
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
-    }
-    .swatch:hover { background: linear-gradient(135deg, var(--c1), var(--c2)); }
-    .swatch[aria-pressed="true"] { border-color: #fff; }
-
-    /* Glass card for calendar */
+    /* Glass card */
     .card {
       width: 100%;
       max-width: 520px;
@@ -170,9 +155,12 @@
       padding: 28px;
       backdrop-filter: blur(24px) saturate(140%);
       -webkit-backdrop-filter: blur(24px) saturate(140%);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
-    .card .label { margin-bottom: 4px; }
-    .card ul { list-style: none; padding: 0; margin: 16px 0 0; }
+    .card[hidden] { display: none; }
+    .card ul { list-style: none; padding: 0; margin: 4px 0 0; }
     .card li {
       display: flex;
       justify-content: space-between;
@@ -183,7 +171,29 @@
     }
     .card li:last-child { border-bottom: none; }
     .card li span:last-child { color: var(--muted); white-space: nowrap; }
-    .empty { color: var(--muted); font-size: 17px; margin: 16px 0 0; }
+    .empty { color: var(--muted); font-size: 17px; margin: 4px 0 0; }
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      resize: vertical;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--glass-line);
+      border-radius: 18px;
+      padding: 16px;
+      font-size: 17px;
+      line-height: 1.5;
+    }
+    textarea:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+    /* Widgets wrapper */
+    .widgets {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .widgets:empty { display: none; }
 
     /* Settings button and sheet */
     .settings-btn {
@@ -191,9 +201,6 @@
       top: max(20px, env(safe-area-inset-top, 0px));
       right: max(20px, env(safe-area-inset-right, 0px));
       z-index: 5;
-      min-width: 0;
-      padding: 10px 18px;
-      font-size: 15px;
     }
     .sheet {
       position: fixed;
@@ -210,7 +217,9 @@
     .sheet[hidden] { display: none; }
     .sheet-card {
       width: 100%;
-      max-width: 520px;
+      max-width: 560px;
+      max-height: calc(100vh - 48px);
+      overflow-y: auto;
       background: rgba(20, 20, 20, 0.6);
       border: 1px solid var(--glass-line);
       border-radius: 28px;
@@ -219,14 +228,53 @@
       -webkit-backdrop-filter: blur(28px) saturate(140%);
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 26px;
     }
     .sheet-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
-    .sheet-head button { min-width: 0; padding: 10px 20px; font-size: 15px; }
+    .group { display: flex; flex-direction: column; gap: 14px; }
+    .group-title { font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; }
+    .field {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      font-size: 17px;
+    }
+    .field input[type="range"] { flex: 1; max-width: 220px; accent-color: #fff; }
+    .field input[type="number"] {
+      width: 80px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-line);
+      background: rgba(0, 0, 0, 0.2);
+      text-align: center;
+    }
+    .field input[type="color"] {
+      width: 48px;
+      height: 36px;
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+    }
+    .field input[type="checkbox"] { width: 22px; height: 22px; accent-color: #fff; }
+    .palette { display: flex; gap: 12px; flex-wrap: wrap; }
+    .swatch {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      padding: 0;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      background: linear-gradient(135deg, var(--c1), var(--c2));
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+      transition: none;
+    }
+    .swatch[aria-pressed="true"] { border-color: #fff; }
 
     @media (prefers-reduced-motion: reduce) {
       .mesh i { animation: none; }
@@ -237,41 +285,72 @@
 
   <div class="mesh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
+  <button class="settings-btn small" id="settingsBtn" aria-haspopup="dialog" aria-controls="sheet">Settings</button>
+
   <div class="label" id="head"><span class="dot"></span>Focus</div>
   <div class="time" id="time">25:00</div>
   <div class="status" id="status"></div>
 
-  <div class="row" role="group" aria-label="Session length">
-    <button class="choice" data-min="15" aria-pressed="false">15</button>
-    <button class="choice" data-min="25" aria-pressed="true">25</button>
-    <button class="choice" data-min="45" aria-pressed="false">45</button>
-  </div>
+  <div class="row" id="presets" role="group" aria-label="Session length"></div>
 
   <div class="row">
     <button class="primary" id="toggle">Start</button>
     <button id="reset">Reset</button>
   </div>
 
-  <button class="settings-btn" id="settingsBtn" aria-haspopup="dialog" aria-controls="sheet">Settings</button>
+  <div class="widgets" id="widgets">
+    <section class="card" id="calWidget" aria-labelledby="agenda-title">
+      <div class="label" id="agenda-title">Today</div>
+      <div class="row" style="justify-content:flex-start;">
+        <button class="small" id="connect">Connect Google Calendar</button>
+      </div>
+      <ul id="events"></ul>
+      <p class="empty" id="empty" hidden>No events today.</p>
+    </section>
+
+    <section class="card" id="notesWidget" aria-labelledby="notes-title">
+      <div class="label" id="notes-title">Notes</div>
+      <textarea id="notes" placeholder="Write anything you want to remember while you study…"></textarea>
+    </section>
+  </div>
 
   <div class="sheet" id="sheet" hidden>
     <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
       <div class="sheet-head">
-        <div class="label" id="sheet-title">Background</div>
-        <button id="closeBtn">Done</button>
+        <div class="label" id="sheet-title">Settings</div>
+        <button class="small" id="closeBtn">Done</button>
       </div>
-      <div class="palette" id="palette" role="group" aria-label="Background color"></div>
+
+      <div class="group">
+        <div class="group-title">BACKGROUND</div>
+        <div class="palette" id="palette" role="group" aria-label="Background color"></div>
+        <label class="field">Motion speed
+          <input type="range" id="speed" min="0.25" max="3" step="0.25">
+        </label>
+        <label class="field">Grain
+          <input type="range" id="grain" min="0" max="1" step="0.05">
+        </label>
+      </div>
+
+      <div class="group">
+        <div class="group-title">TIMER</div>
+        <div class="field">Preset 1 (minutes)<input type="number" id="p0" min="1" max="240"></div>
+        <div class="field">Preset 2 (minutes)<input type="number" id="p1" min="1" max="240"></div>
+        <div class="field">Preset 3 (minutes)<input type="number" id="p2" min="1" max="240"></div>
+        <label class="field">Digit color<input type="color" id="digit"></label>
+      </div>
+
+      <div class="group">
+        <div class="group-title">WIDGETS</div>
+        <label class="field">Show calendar<input type="checkbox" id="showCal"></label>
+        <label class="field">Show notes<input type="checkbox" id="showNotes"></label>
+      </div>
+
+      <div class="group">
+        <button class="small" id="resetSettings">Reset all settings</button>
+      </div>
     </div>
   </div>
-
-  <section class="card" aria-labelledby="agenda-title">
-    <div class="label" id="agenda-title">Today</div>
-    <div class="row" style="justify-content:flex-start; margin-top:14px;">
-      <button id="connect">Connect Google Calendar</button>
-    </div>
-    <ul id="events"></ul>
-    <p class="empty" id="empty" hidden>No events today.</p>
-  </section>
 
   <audio id="silent" loop preload="auto"></audio>
 
@@ -281,19 +360,66 @@
     // address as an authorized JavaScript origin, and paste its Client ID here.
     const GOOGLE_CLIENT_ID = "PASTE_YOUR_CLIENT_ID.apps.googleusercontent.com";
 
-    const timeEl = document.getElementById("time");
-    const headEl = document.getElementById("head");
-    const toggleBtn = document.getElementById("toggle");
-    const resetBtn = document.getElementById("reset");
-    const statusEl = document.getElementById("status");
-    const choices = document.querySelectorAll(".choice");
-    const eventsEl = document.getElementById("events");
-    const emptyEl = document.getElementById("empty");
-    const connectBtn = document.getElementById("connect");
+    // ---------- Settings ----------
+    const PALETTES = [
+      ["#ff5a1f", "#e8221a", "#0d3a3a", "#f2a84b"], // Ember sunset
+      ["#f25a57", "#3d7a5c", "#3b6e56", "#b9865f"], // Rose sage
+      ["#d8e39a", "#6fa87a", "#1f1420", "#0d5a52"], // Cream mint
+      ["#6fa87a", "#9fd6b0", "#1c1a2b", "#0f5a52"], // Mint dusk
+      ["#e0c93a", "#e8862a", "#6a0d1e", "#c97a1e"], // Maroon gold
+      ["#d4d84a", "#a89a12", "#1d7d5c", "#e0553a"], // Lime forest
+      ["#0b7a6b", "#0a4a6b", "#d98700", "#0b4d45"], // Amber teal
+      ["#2a6fb0", "#c9d86a", "#0a2a3a", "#5fb3c0"], // Ocean dusk
+      ["#f08a6a", "#f4c7d0", "#5c2a3a", "#c64b5b"], // Blush
+      ["#ff7a2a", "#0a7a6a", "#1b1410", "#ffb020"]  // Teal ember
+    ];
+    const DEFAULTS = {
+      palette: 0, speed: 1, grain: 0.55, digit: "#ffffff",
+      presets: [15, 25, 45], selected: 1,
+      showCal: true, showNotes: true, notes: ""
+    };
+    let S = loadSettings();
 
-    let totalSec = 25 * 60;
+    function loadSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("timer-settings-v2"));
+        return Object.assign({}, DEFAULTS, saved || {});
+      } catch (e) {
+        return Object.assign({}, DEFAULTS);
+      }
+    }
+    function saveSettings() {
+      try { localStorage.setItem("timer-settings-v2", JSON.stringify(S)); } catch (e) {}
+    }
+
+    const $ = id => document.getElementById(id);
+    const root = document.documentElement.style;
+
+    function applySettings() {
+      const p = PALETTES[S.palette] || PALETTES[0];
+      root.setProperty("--g1", p[0]);
+      root.setProperty("--g2", p[1]);
+      root.setProperty("--g3", p[2]);
+      root.setProperty("--g4", p[3]);
+      root.setProperty("--c1", p[1]);
+      root.setProperty("--c2", p[2]);
+      root.setProperty("--speed", String(S.speed));
+      root.setProperty("--grain", String(S.grain));
+      root.setProperty("--digit", S.digit);
+      $("calWidget").hidden = !S.showCal;
+      $("notesWidget").hidden = !S.showNotes;
+      document.querySelectorAll("#palette .swatch").forEach((b, n) =>
+        b.setAttribute("aria-pressed", String(n === S.palette)));
+      $("notes").value = S.notes;
+      renderPresets();
+    }
+
+    // ---------- Timer ----------
+    let totalSec = (S.presets[S.selected] || 25) * 60;
     let remaining = totalSec;
     let timer = null;
+    const timeEl = $("time"), headEl = $("head"), toggleBtn = $("toggle"),
+          resetBtn = $("reset"), statusEl = $("status");
 
     function fmt(s) {
       const m = Math.floor(s / 60), r = s % 60;
@@ -305,38 +431,31 @@
       document.title = (timer ? fmt(remaining) + " · " : "") + "Study Timer";
       syncMedia();
     }
+    function stop() { clearInterval(timer); timer = null; }
 
-    // Browser "Now Playing" controls: a silent looping track keeps the timer
-    // registered as playing, so the browser media panel shows it.
-    const silent = document.getElementById("silent");
-    function silentWavUrl() {
-      const rate = 8000, n = rate;
-      const buf = new ArrayBuffer(44 + n);
-      const v = new DataView(buf);
-      const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-      str(0, "RIFF"); v.setUint32(4, 36 + n, true); str(8, "WAVE");
-      str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-      v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
-      str(36, "data"); v.setUint32(40, n, true);
-      new Uint8Array(buf, 44).fill(128);
-      return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
-    }
-    function syncMedia() {
-      if (!("mediaSession" in navigator)) return;
-      if (timer) {
-        silent.play().catch(() => {});
-        navigator.mediaSession.playbackState = "playing";
-      } else {
-        silent.pause();
-        navigator.mediaSession.playbackState = "paused";
-      }
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: fmt(remaining) + " · Focus",
-        artist: "Study Timer",
-        album: "Study Timer",
+    function renderPresets() {
+      const box = $("presets");
+      box.innerHTML = "";
+      S.presets.forEach((min, i) => {
+        const b = document.createElement("button");
+        b.className = "choice";
+        b.textContent = min + " min";
+        b.setAttribute("aria-pressed", String(i === S.selected));
+        b.addEventListener("click", () => selectPreset(i));
+        box.appendChild(b);
       });
     }
-    function stop() { clearInterval(timer); timer = null; }
+    function selectPreset(i) {
+      stop();
+      S.selected = i;
+      saveSettings();
+      totalSec = S.presets[i] * 60;
+      remaining = totalSec;
+      toggleBtn.textContent = "Start";
+      statusEl.textContent = "";
+      renderPresets();
+      render();
+    }
 
     toggleBtn.addEventListener("click", () => {
       if (timer) {
@@ -369,19 +488,44 @@
       render();
     });
 
-    choices.forEach(btn => btn.addEventListener("click", () => {
-      stop();
-      totalSec = Number(btn.dataset.min) * 60;
-      remaining = totalSec;
-      choices.forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
-      toggleBtn.textContent = "Start";
-      statusEl.textContent = "";
-      render();
-    }));
+    // ---------- Browser Now Playing controls ----------
+    const silent = $("silent");
+    function silentWavUrl() {
+      const rate = 8000, n = rate;
+      const buf = new ArrayBuffer(44 + n);
+      const v = new DataView(buf);
+      const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      str(0, "RIFF"); v.setUint32(4, 36 + n, true); str(8, "WAVE");
+      str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+      str(36, "data"); v.setUint32(40, n, true);
+      new Uint8Array(buf, 44).fill(128);
+      return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    }
+    function syncMedia() {
+      if (!("mediaSession" in navigator)) return;
+      if (timer) {
+        silent.play().catch(() => {});
+        navigator.mediaSession.playbackState = "playing";
+      } else {
+        silent.pause();
+        navigator.mediaSession.playbackState = "paused";
+      }
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: fmt(remaining) + " · Focus",
+        artist: "Study Timer",
+        album: "Study Timer",
+      });
+    }
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.setActionHandler("play", () => { if (!timer) toggleBtn.click(); });
+      navigator.mediaSession.setActionHandler("pause", () => { if (timer) toggleBtn.click(); });
+      navigator.mediaSession.setActionHandler("stop", () => resetBtn.click());
+    }
 
-    // Google Calendar (read-only, today's events)
+    // ---------- Google Calendar (read-only, today's events) ----------
     let accessToken = null;
-    connectBtn.addEventListener("click", () => {
+    $("connect").addEventListener("click", () => {
       if (!window.google || GOOGLE_CLIENT_ID.startsWith("PASTE")) {
         statusEl.textContent = "Add your Google Client ID in the code to connect.";
         return;
@@ -392,7 +536,7 @@
         callback: (resp) => {
           if (resp.access_token) {
             accessToken = resp.access_token;
-            connectBtn.textContent = "Calendar connected";
+            $("connect").textContent = "Calendar connected";
             loadToday();
           }
         },
@@ -412,9 +556,10 @@
         });
       const res = await fetch(url, { headers: { Authorization: "Bearer " + accessToken } });
       const data = await res.json();
+      const eventsEl = $("events");
       eventsEl.innerHTML = "";
       const items = data.items || [];
-      emptyEl.hidden = items.length > 0;
+      $("empty").hidden = items.length > 0;
       items.forEach(ev => {
         const li = document.createElement("li");
         const title = document.createElement("span");
@@ -427,56 +572,61 @@
       });
     }
 
-    // Background color presets: [glow 1, glow 2, base 1, base 2]
-    const PALETTES = [
-      ["#ff5a1f", "#e8221a", "#0d3a3a", "#f2a84b"], // Ember sunset
-      ["#f25a57", "#3d7a5c", "#3b6e56", "#b9865f"], // Rose sage
-      ["#d8e39a", "#6fa87a", "#1f1420", "#0d5a52"], // Cream mint
-      ["#6fa87a", "#9fd6b0", "#1c1a2b", "#0f5a52"], // Mint dusk
-      ["#e0c93a", "#e8862a", "#6a0d1e", "#c97a1e"], // Maroon gold
-      ["#d4d84a", "#a89a12", "#1d7d5c", "#e0553a"], // Lime forest
-      ["#0b7a6b", "#0a4a6b", "#d98700", "#0b4d45"], // Amber teal
-      ["#2a6fb0", "#c9d86a", "#0a2a3a", "#5fb3c0"], // Ocean dusk
-      ["#f08a6a", "#f4c7d0", "#5c2a3a", "#c64b5b"], // Blush
-      ["#ff7a2a", "#0a7a6a", "#1b1410", "#ffb020"]  // Teal ember
-    ];
-    const paletteEl = document.getElementById("palette");
-    function applyPalette(i) {
-      const p = PALETTES[i];
-      const root = document.documentElement.style;
-      root.setProperty("--g1", p[0]);
-      root.setProperty("--g2", p[1]);
-      root.setProperty("--g3", p[2]);
-      root.setProperty("--g4", p[3]);
-      root.setProperty("--c1", p[1]);
-      root.setProperty("--c2", p[2]);
-      [...paletteEl.children].forEach((b, n) => b.setAttribute("aria-pressed", String(n === i)));
-      try { localStorage.setItem("timer-palette", String(i)); } catch (e) {}
-    }
+    // ---------- Settings panel wiring ----------
     PALETTES.forEach((p, i) => {
       const b = document.createElement("button");
       b.className = "swatch";
       b.setAttribute("aria-label", "Color preset " + (i + 1));
       b.setAttribute("aria-pressed", "false");
-      b.addEventListener("click", () => applyPalette(i));
-      paletteEl.appendChild(b);
+      b.style.setProperty("--c1", p[1]);
+      b.style.setProperty("--c2", p[2]);
+      b.addEventListener("click", () => { S.palette = i; saveSettings(); applySettings(); });
+      $("palette").appendChild(b);
     });
-    let savedPalette = 0;
-    try { savedPalette = Number(localStorage.getItem("timer-palette")) || 0; } catch (e) {}
-    applyPalette(savedPalette);
 
-    const sheet = document.getElementById("sheet");
-    document.getElementById("settingsBtn").addEventListener("click", () => { sheet.hidden = false; });
-    document.getElementById("closeBtn").addEventListener("click", () => { sheet.hidden = true; });
-    sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.hidden = true; });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") sheet.hidden = true; });
-
-    if ("mediaSession" in navigator) {
-      navigator.mediaSession.setActionHandler("play", () => { if (!timer) toggleBtn.click(); });
-      navigator.mediaSession.setActionHandler("pause", () => { if (timer) toggleBtn.click(); });
-      navigator.mediaSession.setActionHandler("stop", () => resetBtn.click());
+    const sheet = $("sheet");
+    function openSheet() {
+      $("speed").value = S.speed;
+      $("grain").value = S.grain;
+      $("p0").value = S.presets[0];
+      $("p1").value = S.presets[1];
+      $("p2").value = S.presets[2];
+      $("digit").value = S.digit;
+      $("showCal").checked = S.showCal;
+      $("showNotes").checked = S.showNotes;
+      sheet.hidden = false;
     }
+    $("settingsBtn").addEventListener("click", openSheet);
+    $("closeBtn").addEventListener("click", () => { sheet.hidden = true; });
+    sheet.addEventListener("click", e => { if (e.target === sheet) sheet.hidden = true; });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") sheet.hidden = true; });
 
+    $("speed").addEventListener("input", e => { S.speed = Number(e.target.value); saveSettings(); applySettings(); });
+    $("grain").addEventListener("input", e => { S.grain = Number(e.target.value); saveSettings(); applySettings(); });
+    $("digit").addEventListener("input", e => { S.digit = e.target.value; saveSettings(); applySettings(); });
+    ["p0", "p1", "p2"].forEach((id, i) => {
+      $(id).addEventListener("change", e => {
+        const v = Math.min(240, Math.max(1, Math.round(Number(e.target.value)) || 1));
+        e.target.value = v;
+        S.presets[i] = v;
+        saveSettings();
+        if (S.selected === i) selectPreset(i); else renderPresets();
+      });
+    });
+    $("showCal").addEventListener("change", e => { S.showCal = e.target.checked; saveSettings(); applySettings(); });
+    $("showNotes").addEventListener("change", e => { S.showNotes = e.target.checked; saveSettings(); applySettings(); });
+    $("notes").addEventListener("input", e => { S.notes = e.target.value; saveSettings(); });
+    $("resetSettings").addEventListener("click", () => {
+      S = Object.assign({}, DEFAULTS);
+      saveSettings();
+      applySettings();
+      openSheet();
+      selectPreset(S.selected);
+    });
+
+    applySettings();
+    totalSec = (S.presets[S.selected] || 25) * 60;
+    remaining = totalSec;
     silent.src = silentWavUrl();
     render();
   </script>
