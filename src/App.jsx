@@ -1,0 +1,373 @@
+import { useEffect, useRef, useState } from "react";
+import { Button, Glass, SegmentedControl, Select, Sheet, Slider, Switch, Toolbar, ToolbarTitle } from "glisse";
+
+// ---------- Presets ----------
+const PALETTES = [
+  ["#ff5a1f", "#e8221a", "#0d3a3a", "#f2a84b"], // Ember sunset
+  ["#f25a57", "#3d7a5c", "#3b6e56", "#b9865f"], // Rose sage
+  ["#d8e39a", "#6fa87a", "#1f1420", "#0d5a52"], // Cream mint
+  ["#6fa87a", "#9fd6b0", "#1c1a2b", "#0f5a52"], // Mint dusk
+  ["#e0c93a", "#e8862a", "#6a0d1e", "#c97a1e"], // Maroon gold
+  ["#d4d84a", "#a89a12", "#1d7d5c", "#e0553a"], // Lime forest
+  ["#0b7a6b", "#0a4a6b", "#d98700", "#0b4d45"], // Amber teal
+  ["#2a6fb0", "#c9d86a", "#0a2a3a", "#5fb3c0"], // Ocean dusk
+  ["#f08a6a", "#f4c7d0", "#5c2a3a", "#c64b5b"], // Blush
+  ["#ff7a2a", "#0a7a6a", "#1b1410", "#ffb020"], // Teal ember
+];
+const FONTS = ["Silkscreen", "Doto", "Inter", "Archivo", "Roboto Flex", "Space Grotesk", "Playfair Display", "DM Serif Display", "Bebas Neue", "Anton", "Oswald", "Bungee", "Orbitron", "Righteous", "Pacifico", "Caveat", "Monoton"];
+
+const DEFAULTS = {
+  palette: 0, speed: 0.6, grain: 0.55, digit: "#ffffff",
+  presets: [15, 25, 45], selected: 1,
+  showCal: true, showNotes: true, notes: "",
+  clockFont: "Silkscreen", clockWeight: 700, clockWidth: 1.4, clockStyle: "glass",
+  glassVariant: "regular", glassTint: "#ffffff", glassDepth: 0.55, glassBlur: 22,
+};
+
+function loadSettings() {
+  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem("timer-settings-v3")) }; }
+  catch { return { ...DEFAULTS }; }
+}
+function loadPhoto() {
+  try { return localStorage.getItem("timer-photo"); } catch { return null; }
+}
+
+// Silent looping track: keeps the timer registered with the browser's Now Playing panel
+function silentWavUrl() {
+  const rate = 8000, n = rate;
+  const buf = new ArrayBuffer(44 + n);
+  const v = new DataView(buf);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, "RIFF"); v.setUint32(4, 36 + n, true); str(8, "WAVE");
+  str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  str(36, "data"); v.setUint32(40, n, true);
+  new Uint8Array(buf, 44).fill(128);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+
+const GOOGLE_CLIENT_ID = "PASTE_YOUR_CLIENT_ID.apps.googleusercontent.com";
+const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+
+const gear = (
+  <svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+    <circle cx="9" cy="9" r="2.5" />
+    <path d="M9 1.8v2.1M9 14.1v2.1M1.8 9h2.1M14.1 9h2.1M3.9 3.9l1.5 1.5M12.6 12.6l1.5 1.5M3.9 14.1l1.5-1.5M12.6 5.4l1.5-1.5" />
+  </svg>
+);
+
+export default function App() {
+  const [S, setS] = useState(loadSettings);
+  const [photo, setPhoto] = useState(loadPhoto);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [remaining, setRemaining] = useState(() => (loadSettings().presets[loadSettings().selected] || 25) * 60);
+  const [running, setRunning] = useState(false);
+  const [status, setStatus] = useState("");
+  const [events, setEvents] = useState(null);
+  const [calConnected, setCalConnected] = useState(false);
+  const tokenRef = useRef(null);
+  const audioRef = useRef(null);
+  const [audioSrc] = useState(() => silentWavUrl());
+
+  const totalSec = (S.presets[S.selected] || 25) * 60;
+  const update = (patch) => setS((prev) => ({ ...prev, ...patch }));
+
+  // Save settings
+  useEffect(() => {
+    try { localStorage.setItem("timer-settings-v3", JSON.stringify(S)); } catch {}
+  }, [S]);
+
+  // Apply look to the page
+  useEffect(() => {
+    const p = PALETTES[S.palette] || PALETTES[0];
+    const st = document.documentElement.style;
+    st.setProperty("--g1", p[0]); st.setProperty("--g2", p[1]);
+    st.setProperty("--g3", p[2]); st.setProperty("--g4", p[3]);
+    st.setProperty("--speed", String(S.speed));
+    st.setProperty("--grain", String(S.grain));
+    st.setProperty("--digit", S.digit);
+    st.setProperty("--clock-font", `"${S.clockFont}"`);
+    st.setProperty("--clock-weight", String(S.clockWeight));
+    st.setProperty("--clock-width", String(S.clockWidth));
+    st.setProperty("--glass-blur", `${S.glassBlur}px`);
+  }, [S]);
+
+  useEffect(() => {
+    const st = document.documentElement.style;
+    if (photo) st.setProperty("--photo-bg", `url("${photo}")`);
+    else st.removeProperty("--photo-bg");
+  }, [photo]);
+
+  // Timer tick
+  useEffect(() => {
+    if (!running) return undefined;
+    const id = setInterval(() => {
+      setRemaining((r) => {
+        if (r <= 1) {
+          setRunning(false);
+          setStatus("Session complete. Take a short break.");
+          return 0;
+        }
+        return r - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [running]);
+
+  // Title, media panel and silent track follow the timer
+  useEffect(() => {
+    document.title = (running ? fmt(remaining) + " · " : "") + "Study Timer";
+    const audio = audioRef.current;
+    if (running) audio?.play().catch(() => {}); else audio?.pause();
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.playbackState = running ? "playing" : "paused";
+      navigator.mediaSession.metadata = new MediaMetadata({ title: fmt(remaining) + " · Focus", artist: "Study Timer", album: "Study Timer" });
+      navigator.mediaSession.setActionHandler("play", () => toggle());
+      navigator.mediaSession.setActionHandler("pause", () => toggle());
+      navigator.mediaSession.setActionHandler("stop", () => reset());
+    }
+  });
+
+  function toggle() {
+    if (running) {
+      setRunning(false);
+      setStatus("Paused");
+    } else {
+      if (remaining === 0) setRemaining(totalSec);
+      setStatus("");
+      setRunning(true);
+    }
+  }
+  function reset() {
+    setRunning(false);
+    setRemaining(totalSec);
+    setStatus("");
+  }
+  function pickPreset(index) {
+    setRunning(false);
+    update({ selected: index });
+    setRemaining(S.presets[index] * 60);
+    setStatus("");
+  }
+
+  // Google Calendar (read-only, today's events)
+  function connectCalendar() {
+    if (!window.google || GOOGLE_CLIENT_ID.startsWith("PASTE")) {
+      setStatus("Add your Google Client ID in the code to connect.");
+      return;
+    }
+    const client = google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: "https://www.googleapis.com/auth/calendar.readonly",
+      callback: (resp) => {
+        if (resp.access_token) {
+          tokenRef.current = resp.access_token;
+          setCalConnected(true);
+          loadToday();
+        }
+      },
+    });
+    client.requestAccessToken();
+  }
+  async function loadToday() {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const end = new Date(start); end.setDate(end.getDate() + 1);
+    const url = "https://www.googleapis.com/calendar/v3/calendars/primary/events?" + new URLSearchParams({
+      timeMin: start.toISOString(), timeMax: end.toISOString(), singleEvents: "true", orderBy: "startTime",
+    });
+    const res = await fetch(url, { headers: { Authorization: "Bearer " + tokenRef.current } });
+    const data = await res.json();
+    setEvents(data.items || []);
+  }
+
+  // Background photo
+  function onPhoto(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (reader.result.length > 4_000_000) { setStatus("That image is too large. Try one under 3 MB."); return; }
+      try { localStorage.setItem("timer-photo", reader.result); } catch {}
+      setPhoto(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
+  function removePhoto() {
+    try { localStorage.removeItem("timer-photo"); } catch {}
+    setPhoto(null);
+  }
+
+  // Quick resets
+  const resetKeys = (keys) => setS((prev) => {
+    const next = { ...prev };
+    keys.forEach((k) => { next[k] = JSON.parse(JSON.stringify(DEFAULTS[k])); });
+    return next;
+  });
+
+  const frosted = S.clockStyle !== "solid";
+  const glassVars = {
+    "--lg-glass-depth": S.glassDepth,
+    "--lg-blur": `${Math.max(0, S.glassBlur / 10)}px`,
+  };
+
+  return (
+    <>
+      <div className="mesh" aria-hidden="true"><i /><i /><i /><i /></div>
+      <div className="photo" aria-hidden="true" style={{ display: photo ? "block" : "none" }} />
+      <div className="grain" aria-hidden="true" />
+      <audio ref={audioRef} src={audioSrc} loop preload="auto" />
+
+      <header className="header">
+        <Toolbar
+          aria-label="Study timer"
+          items={[
+            <ToolbarTitle title="Focus" subtitle={running ? fmt(remaining) : "Ready"} />,
+            "spacer",
+            [{ label: "Settings", icon: gear, onSelect: () => setSettingsOpen(true) }],
+          ]}
+        />
+      </header>
+
+      <main className="app">
+        <div className={running ? "label running" : "label"}><span className="dot" />{running ? "Focusing" : "Focus"}</div>
+
+        <Glass className="clock-wrap" variant={S.glassVariant} style={glassVars} aria-live="off">
+          <div className={frosted ? "time frosted" : "time"} aria-label={`Time left ${fmt(remaining)}`}>{fmt(remaining)}</div>
+        </Glass>
+
+        <div className="status">{status}</div>
+
+        <SegmentedControl
+          aria-label="Session length"
+          items={S.presets.map((m, i) => ({ value: String(i), label: `${m} min` }))}
+          value={String(S.selected)}
+          onValueChange={(v) => pickPreset(Number(v))}
+        />
+
+        <div className="controls">
+          <Button variant="filled" onClick={toggle}>{running ? "Pause" : remaining === totalSec || remaining === 0 ? "Start" : "Resume"}</Button>
+          <Button onClick={reset}>Reset</Button>
+        </div>
+
+        <div className="widgets">
+          {S.showCal && (
+            <Glass className="panel" variant={S.glassVariant} style={glassVars}>
+              <div className="label">Today</div>
+              {!calConnected && <div className="row"><Button onClick={connectCalendar}>Connect Google Calendar</Button></div>}
+              {events && (events.length ? (
+                <ul>
+                  {events.map((ev) => (
+                    <li key={ev.id}>
+                      <span>{ev.summary || "Untitled"}</span>
+                      <span>{ev.start.dateTime ? new Date(ev.start.dateTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "All day"}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="muted">No events today.</p>)}
+            </Glass>
+          )}
+
+          {S.showNotes && (
+            <Glass className="panel" variant={S.glassVariant} style={glassVars}>
+              <div className="label">Notes</div>
+              <textarea
+                aria-label="Notes"
+                placeholder="Write anything you want to remember while you study…"
+                value={S.notes}
+                onChange={(e) => update({ notes: e.target.value })}
+              />
+            </Glass>
+          )}
+        </div>
+      </main>
+
+      <Sheet aria-label="Settings" open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <div className="settings">
+          <section className="group">
+            <div className="group-title">BACKGROUND</div>
+            <div className="palette" role="group" aria-label="Background color">
+              {PALETTES.map((p, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="swatch"
+                  aria-label={`Color preset ${i + 1}`}
+                  aria-pressed={S.palette === i}
+                  style={{ background: `linear-gradient(135deg, ${p[1]}, ${p[2]})` }}
+                  onClick={() => update({ palette: i })}
+                />
+              ))}
+            </div>
+            <label className="field">Background photo<input type="file" accept="image/*" onChange={onPhoto} /></label>
+            <div className="row"><Button onClick={removePhoto}>Remove photo</Button><Button onClick={() => resetKeys(["palette", "speed", "grain"])}>Reset background</Button></div>
+          </section>
+
+          <section className="group">
+            <div className="group-title">CLOCK</div>
+            <label className="field">Font
+              <Select aria-label="Font" items={FONTS.map((f) => ({ value: f, label: f }))} value={S.clockFont} onValueChange={(v) => update({ clockFont: v })} />
+            </label>
+            <label className="field">Style
+              <SegmentedControl aria-label="Clock style" items={[{ value: "glass", label: "Frosted" }, { value: "solid", label: "Solid" }]} value={S.clockStyle} onValueChange={(v) => update({ clockStyle: v })} />
+            </label>
+            <label className="field">Digit color<input type="color" value={S.digit} onChange={(e) => update({ digit: e.target.value })} /></label>
+            <label className="field">Width
+              <Slider aria-label="Clock width" min={0.6} max={1.6} step={0.05} value={S.clockWidth} onValueChange={(v) => update({ clockWidth: v })} style={{ width: 200 }} />
+            </label>
+            <div className="row"><Button onClick={() => resetKeys(["clockFont", "clockWeight", "clockWidth", "clockStyle", "digit"])}>Reset clock</Button></div>
+          </section>
+
+          <section className="group">
+            <div className="group-title">TIMER</div>
+            {[0, 1, 2].map((i) => (
+              <label className="field" key={i}>Preset {i + 1} (minutes)
+                <input type="number" min={1} max={240} value={S.presets[i]}
+                  onChange={(e) => {
+                    const presets = [...S.presets];
+                    presets[i] = Math.min(240, Math.max(1, Math.round(Number(e.target.value)) || 1));
+                    update({ presets });
+                    if (S.selected === i && !running) setRemaining(presets[i] * 60);
+                  }} />
+              </label>
+            ))}
+            <div className="row"><Button onClick={() => resetKeys(["presets", "selected"])}>Reset timer presets</Button></div>
+          </section>
+
+          <section className="group">
+            <div className="group-title">WIDGETS</div>
+            <label className="field">Show calendar<Switch aria-label="Show calendar" checked={S.showCal} onCheckedChange={(v) => update({ showCal: v })} /></label>
+            <label className="field">Show notes<Switch aria-label="Show notes" checked={S.showNotes} onCheckedChange={(v) => update({ showNotes: v })} /></label>
+            <div className="row"><Button onClick={() => resetKeys(["showCal", "showNotes"])}>Reset widgets</Button></div>
+          </section>
+
+          <section className="group">
+            <div className="group-title">GLASS</div>
+            <label className="field">Glass style
+              <SegmentedControl aria-label="Glass style" items={[{ value: "regular", label: "Frosted" }, { value: "clear", label: "Clear" }]} value={S.glassVariant} onValueChange={(v) => update({ glassVariant: v })} />
+            </label>
+            <label className="field">Refraction
+              <Slider aria-label="Refraction" min={0} max={1} step={0.05} value={S.glassDepth} onValueChange={(v) => update({ glassDepth: v })} style={{ width: 200 }} />
+            </label>
+            <label className="field">Frost
+              <Slider aria-label="Frost" min={0} max={40} step={1} value={S.glassBlur} onValueChange={(v) => update({ glassBlur: v })} style={{ width: 200 }} />
+            </label>
+            <label className="field">Tint<input type="color" value={S.glassTint} onChange={(e) => update({ glassTint: e.target.value })} /></label>
+            <div className="row"><Button onClick={() => resetKeys(["glassVariant", "glassTint", "glassDepth", "glassBlur"])}>Reset glass</Button></div>
+          </section>
+
+          <section className="group">
+            <div className="group-title">MOTION</div>
+            <label className="field">Motion speed
+              <Slider aria-label="Motion speed" min={0.25} max={3} step={0.25} value={S.speed} onValueChange={(v) => update({ speed: v })} style={{ width: 200 }} />
+            </label>
+            <label className="field">Grain
+              <Slider aria-label="Grain" min={0} max={1} step={0.05} value={S.grain} onValueChange={(v) => update({ grain: v })} style={{ width: 200 }} />
+            </label>
+          </section>
+
+          <div className="row"><Button variant="filled" onClick={() => setSettingsOpen(false)}>Done</Button><Button destructive onClick={() => { setS({ ...DEFAULTS }); setRemaining(DEFAULTS.presets[DEFAULTS.selected] * 60); setRunning(false); }}>Reset all settings</Button></div>
+        </div>
+      </Sheet>
+    </>
+  );
+}
