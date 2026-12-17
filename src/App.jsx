@@ -171,6 +171,21 @@ export default function App() {
     }, 5 * 60 * 1000);
     return () => clearInterval(id);
   }, []);
+  // Keyboard: Space start/pause, R reset, F fullscreen (not while typing)
+  useEffect(() => {
+    const onKey = (e) => {
+      const t = e.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || view !== "clock") return;
+      const k = e.key.toLowerCase();
+      if (e.code === "Space") { e.preventDefault(); toggle(); }
+      else if (k === "r") reset();
+      else if (k === "f") enterFs();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [view, running, remaining]);
+
   // Save settings
   useEffect(() => {
     try { localStorage.setItem("timer-settings-v3", JSON.stringify(S)); } catch {}
@@ -220,11 +235,11 @@ export default function App() {
   useEffect(() => {
     if (!running || remaining > 0) return;
     if (mode === "focus" && S.breakMin > 0) {
-      setMode("break"); setRemaining(S.breakMin * 60); setStatus("Break time.");
+      setMode("break"); setRemaining(S.breakMin * 60); setStatus("Break time."); notify("Break time", "Take a short break.");
     } else if (mode === "break") {
-      setRunning(false); setMode("focus"); setRemaining(totalSec); setStatus("Break over. Ready for the next session.");
+      setRunning(false); setMode("focus"); setRemaining(totalSec); setStatus("Break over. Ready for the next session."); notify("Break over", "Ready for the next session.");
     } else {
-      setRunning(false); setRemaining(totalSec); setStatus("Session complete.");
+      setRunning(false); setRemaining(totalSec); setStatus("Session complete."); notify("Session complete", "Well done. Time for a break.");
     }
   }, [remaining, running, mode]);
 
@@ -242,6 +257,23 @@ export default function App() {
     }
   });
 
+  // Session-end alerts: a short chime, plus a notification when the tab is hidden
+  function notify(title, body) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new Ctx();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.25, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.8);
+    } catch {}
+    try {
+      if ("Notification" in window && Notification.permission === "granted" && document.hidden) new Notification(title, { body });
+    } catch {}
+  }
   function toggle() {
     if (running) {
       setRunning(false);
@@ -450,7 +482,8 @@ export default function App() {
           </div>
           <div className="group">
             <div className="group-title">HELP</div>
-            <div className="row"><Button onClick={() => setTourOpen(true)}>Replay the tour</Button></div>
+            <div className="row"><Button onClick={() => setTourOpen(true)}>Replay the tour</Button><Button onClick={() => { if ("Notification" in window) Notification.requestPermission(); }}>Allow notifications</Button></div>
+            <p className="muted">Shortcuts on the Clock page: Space starts or pauses, R resets, F goes fullscreen.</p>
           </div>
           <div className="group">
             <div className="group-title">STATS</div>
