@@ -135,17 +135,21 @@ body {
 
 /* Study buddy (Cozy Town player-1, 2x sheet scaled 1.5x) */
 .buddy {
-  --y: 0px; --n: 4;
+  --y: -288px; --n: 6; --dur: 0.6s;
   width: 48px; height: 72px; margin: 0 auto 0; display: block; padding: 0; border: 0; background: none; cursor: pointer;
   background-image: url("/buddy/player-1.png");
   background-size: 288px 2304px;
   background-repeat: no-repeat;
   background-position: 0 var(--y);
   image-rendering: pixelated;
-  animation: buddy-x 1s steps(var(--n), jump-none) infinite;
+  animation: buddy-x var(--dur) steps(var(--n), jump-none) infinite, buddy-bob 0.6s ease-in-out infinite;
 }
-.buddy[data-anim="sit"] { --y: -1152px; --n: 4; }
-.buddy[data-anim="eat"] { --y: -1728px; --n: 6; animation-iteration-count: 1; }
+.buddy[data-anim="sit"] { --y: -1152px; --n: 4; --dur: 1s; animation-duration: 1s, 1.4s; }
+.buddy[data-anim="eat"] { --y: -1728px; --n: 6; --dur: 1s; animation-iteration-count: 1, 1; }
+@keyframes buddy-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
 @keyframes buddy-x {
   from { background-position: 0 var(--y); }
   to { background-position: calc((var(--n) - 1) * -48px) var(--y); }
@@ -301,7 +305,7 @@ main.app { zoom: var(--ui-scale, 1); }
 /* Buddy tour */
 .tour { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; padding: 16px; background: rgba(0,0,0,0.25); }
 .tour-card { width: min(440px, 100%); margin-bottom: 84px; padding: 24px; border-radius: 28px; background: rgba(10,30,40,0.8); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); color: #fff; display: flex; flex-direction: column; gap: 16px; align-items: center; text-align: center; border: 1px solid rgba(255,255,255,0.14); }
-.tour-buddy { margin: 0 auto; transform: scale(1.2); }
+.tour-buddy { margin: 0 auto; zoom: 1.2; }
 .tour-card p { margin: 0; font-size: 18px; line-height: 1.5; }
 .tour-nav { display: flex; gap: 10px; align-items: center; justify-content: space-between; width: 100%; flex-wrap: wrap; }
 .tour-nav button { padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #fff; font: inherit; cursor: pointer; }
