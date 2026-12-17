@@ -136,22 +136,31 @@ export default function App() {
   const update = (patch) => setS((prev) => ({ ...prev, ...patch }));
 
   // Account sync (Google sign-in, saved in a database)
-  function handleCred(resp) {
-    const info = decodeJwt(resp.credential);
-    const acc = { name: info.name || info.email, email: info.email, token: resp.credential, exp: info.exp * 1000 };
-    try { localStorage.setItem(ACCT_KEY, JSON.stringify(acc)); } catch {}
-    setAccount(acc);
-    pull(acc.token);
+  async function handleCred(resp) {
+    try {
+      const r = await fetch("/api/session", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ credential: resp.credential }),
+      });
+      const d = await r.json();
+      if (!r.ok) { setSyncMsg("Sign-in failed"); return; }
+      const acc = { name: d.name, email: d.email, session: d.session, exp: d.expires };
+      try { localStorage.setItem(ACCT_KEY, JSON.stringify(acc)); } catch {}
+      setAccount(acc);
+      pull(acc.session);
+    } catch { setSyncMsg("Sign-in failed"); }
   }
   async function pull(token) {
     try {
       const r = await fetch("/api/sync", { headers: { authorization: "Bearer " + token } });
-      if (r.status === 401) { setSyncMsg("Please sign in again."); return; }
+      if (r.status === 401) { signOut(); setSyncMsg("Session ended. Sign in again."); return; }
       const d = await r.json();
       if (d.data && d.data.settings) {
         setS({ ...DEFAULTS, ...d.data.settings });
         if (d.data.stats) setStats(d.data.stats);
         setSyncMsg("Synced");
+        if (d.data.settings.calConnected) requestCalendar({ prompt: "" });
       } else {
         await push(token);
       }
@@ -168,18 +177,20 @@ export default function App() {
     } catch { setSyncMsg("Could not sync"); }
   }
   function signOut() {
+    const token = account && account.session;
     try { localStorage.removeItem(ACCT_KEY); } catch {}
     setAccount(null);
     setSyncMsg("");
+    if (token) fetch("/api/session", { method: "DELETE", headers: { authorization: "Bearer " + token } }).catch(() => {});
   }
   // First load: pull the saved account's data
   useEffect(() => {
-    if (account && account.exp > Date.now()) pull(account.token);
+    if (account && account.exp > Date.now()) pull(account.session);
   }, []);
   // Save changes to the account (a few seconds after the last change)
   useEffect(() => {
     if (!account || account.exp < Date.now()) return undefined;
-    const id = setTimeout(() => push(account.token), 2000);
+    const id = setTimeout(() => push(account.session), 2000);
     return () => clearTimeout(id);
   }, [S, stats]);
   // Show the Google sign-in button while signed out
@@ -190,7 +201,7 @@ export default function App() {
       tries += 1;
       if (window.google && window.google.accounts && window.google.accounts.id && gsiRef.current) {
         clearInterval(iv);
-        window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCred });
+        window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCred, auto_select: true });
         window.google.accounts.id.renderButton(gsiRef.current, { theme: "outline", size: "large", shape: "pill", text: "signin_with" });
       } else if (tries > 40) {
         clearInterval(iv);
@@ -549,17 +560,20 @@ export default function App() {
       <section className="page" hidden={view !== "settings"} aria-label="Settings">
         <h2 className="page-title">Settings</h2>
         <div className="settings">
-          <div className="group">
-            <div className="group-title">ACCOUNT AND SYNC</div>
+          <div className="account-card">
             {account ? (
               <>
-                <p className="stats-line">Signed in as {account.name}{syncMsg ? " · " + syncMsg : ""}</p>
-                <div className="row"><Button onClick={signOut}>Sign out</Button></div>
+                <div className="account-avatar" aria-hidden="true">{(account.name || "?").charAt(0).toUpperCase()}</div>
+                <h3>{account.name}</h3>
+                <p className="muted"><span className="sync-dot" />{syncMsg || "Synced across your devices"}</p>
+                <Button onClick={signOut}>Sign out</Button>
               </>
             ) : (
               <>
-                <p className="muted">Sign in to keep your notes, stats and settings on all your devices.</p>
-                <div ref={gsiRef} />
+                <div className="account-avatar" aria-hidden="true">F</div>
+                <h3>Sync everywhere</h3>
+                <p className="muted">Sign in to keep your notes, stats, settings and calendar on all your devices. You stay signed in for 30 days.</p>
+                <div ref={gsiRef} className="gsi-wrap" />
               </>
             )}
           </div>

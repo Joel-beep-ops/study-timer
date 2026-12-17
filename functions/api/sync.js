@@ -1,16 +1,14 @@
-const CLIENT_ID = "52551401453-eh8p14bfb4h33rjc9h12elf4uvrhdkg7.apps.googleusercontent.com";
-
-// Checks the Google ID token and returns the signed-in user's id (or null).
-async function userFromRequest(request) {
+// Looks up the signed-in user from the session token (valid 30 days).
+async function userFromSession(request, env) {
   const auth = request.headers.get("authorization") || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if (!token) return null;
-  const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(token));
-  if (!r.ok) return null;
-  const info = await r.json();
-  if (info.aud !== CLIENT_ID) return null;
-  if (Number(info.exp) * 1000 < Date.now()) return null;
-  return info.sub;
+  await env.DB
+    .prepare("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires INTEGER NOT NULL)")
+    .run();
+  const row = await env.DB.prepare("SELECT user_id, expires FROM sessions WHERE token = ?").bind(token).first();
+  if (!row || row.expires < Date.now()) return null;
+  return row.user_id;
 }
 
 async function ensureTable(db) {
@@ -21,7 +19,7 @@ async function ensureTable(db) {
 
 export async function onRequestGet({ request, env }) {
   try {
-    const uid = await userFromRequest(request);
+    const uid = await userFromSession(request, env);
     if (!uid) return Response.json({ error: "Please sign in again." }, { status: 401 });
     await ensureTable(env.DB);
     const row = await env.DB.prepare("SELECT data, updated_at FROM sync WHERE user_id = ?").bind(uid).first();
@@ -33,7 +31,7 @@ export async function onRequestGet({ request, env }) {
 
 export async function onRequestPut({ request, env }) {
   try {
-    const uid = await userFromRequest(request);
+    const uid = await userFromSession(request, env);
     if (!uid) return Response.json({ error: "Please sign in again." }, { status: 401 });
     const body = await request.json();
     const data = JSON.stringify(body.data || {}).slice(0, 200000);
