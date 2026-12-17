@@ -7,7 +7,7 @@ import { PALETTES, FONTS, BUDDIES } from "./data.js";
 import { Button, Glass, SegmentedControl, Select, Slider, Switch, TabBar, Toolbar, ToolbarTitle } from "glisse";
 
 const DEFAULTS = {
-  lang: "en", setupDone: false,
+  lang: "en", setupDone: false, sound: "chime", volume: 1, vibrate: true,
   palette: 0, speed: 0.6, grain: 0.55, digit: "#ffffff",
   presets: [15, 25, 45], selected: 1,
   showCal: true, showNotes: true, notes: "", buddy: "player-1", uiSize: null, breakMin: 5, useCal: false, calConnected: false, tutorLimit: 30, tutorContext: "",
@@ -41,6 +41,32 @@ function silentWavUrl() {
   str(36, "data"); v.setUint32(40, n, true);
   new Uint8Array(buf, 44).fill(128);
   return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+
+// Alert sounds: a few built-in tones, played at the chosen volume (louder than before)
+function playAlert(kind, volume) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new Ctx();
+    const master = ctx.createGain();
+    master.gain.value = Math.max(0, Math.min(1, volume)) * 1.4;
+    master.connect(ctx.destination);
+    const tone = (freq, start, dur, type, peak) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(0, ctx.currentTime + start);
+      g.gain.linearRampToValueAtTime(peak, ctx.currentTime + start + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
+      o.connect(g); g.connect(master);
+      o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur + 0.05);
+    };
+    if (kind === "bell") { tone(660, 0, 1.6, "sine", 0.7); tone(1320, 0, 1.0, "sine", 0.35); tone(1980, 0, 0.6, "sine", 0.2); }
+    else if (kind === "beep") { [0, 0.25, 0.5].forEach((st) => tone(1000, st, 0.15, "square", 0.25)); }
+    else if (kind === "soft") { tone(523, 0, 1.2, "sine", 0.5); tone(659, 0.3, 1.2, "sine", 0.4); }
+    else { tone(880, 0, 0.9, "triangle", 0.7); tone(1320, 0.18, 1.1, "triangle", 0.6); }
+    setTimeout(() => ctx.close().catch(() => {}), 2500);
+  } catch {}
 }
 
 const GOOGLE_CLIENT_ID = "52551401453-eh8p14bfb4h33rjc9h12elf4uvrhdkg7.apps.googleusercontent.com";
@@ -85,6 +111,7 @@ export default function App() {
     return h ? `${h}${t("unitH")} ${m}${t("unitMin")}` : `${m} ${t("unitMin")}`;
   };
   const [photo, setPhoto] = useState(loadPhoto);
+  const [gsiTick, setGsiTick] = useState(0);
   const [eating, setEating] = useState(false);
   const [remaining, setRemaining] = useState(() => (loadSettings().presets[loadSettings().selected] || 25) * 60);
   const [running, setRunning] = useState(false);
@@ -209,7 +236,7 @@ export default function App() {
   }, [S, stats]);
   // Show the Google sign-in button while signed out
   useEffect(() => {
-    if (account || !S.setupDone) return undefined;
+    if (account) return undefined;
     let tries = 0;
     const iv = setInterval(() => {
       tries += 1;
@@ -222,7 +249,7 @@ export default function App() {
       }
     }, 250);
     return () => clearInterval(iv);
-  }, [account, S.setupDone]);
+  }, [account, S.setupDone, gsiTick]);
 
   // Clock-only fullscreen
   useEffect(() => {
@@ -358,17 +385,8 @@ export default function App() {
 
   // Session-end alerts: a short chime, plus a notification when the tab is hidden
   function notify(title, body) {
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      const ctx = new Ctx();
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.frequency.value = 880;
-      g.gain.setValueAtTime(0.25, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
-      o.connect(g); g.connect(ctx.destination);
-      o.start(); o.stop(ctx.currentTime + 0.8);
-    } catch {}
+    playAlert(S.sound, S.volume);
+    try { if (S.vibrate && navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch {}
     try {
       if ("Notification" in window && Notification.permission === "granted" && document.hidden) new Notification(title, { body });
     } catch {}
@@ -494,7 +512,7 @@ export default function App() {
             </linearGradient>
           </defs>
         </svg>
-        <Setup S={S} update={update} t={t} BUDDIES={BUDDIES} PALETTES={PALETTES} onFinish={finishSetup} />
+        <Setup S={S} update={update} t={t} BUDDIES={BUDDIES} PALETTES={PALETTES} account={account} gsiRef={gsiRef} onAccount={() => setGsiTick((n) => n + 1)} onFinish={finishSetup} />
       </>
     );
   }
@@ -672,6 +690,16 @@ export default function App() {
             <div className="group">
               <div className="group-title">{t("grpStats")}</div>
               <p className="stats-line">{t("statsLine", { today: fmtSpan(today), total: fmtSpan(stats.total) })}</p>
+            </div>
+            <div className="group">
+              <div className="group-title">{t("grpAlerts")}</div>
+              <label className="field">{t("alertSound")}
+                <Select aria-label={t("alertSound")} value={S.sound} onValueChange={(v) => update({ sound: v })}
+                  items={[{ value: "chime", label: t("soundChime") }, { value: "bell", label: t("soundBell") }, { value: "beep", label: t("soundBeep") }, { value: "soft", label: t("soundSoft") }]} />
+              </label>
+              <label className="field">{t("volume")}<Slider aria-label={t("volume")} min={0} max={1} step={0.05} value={S.volume} onValueChange={(v) => update({ volume: v })} style={{ width: 200 }} /></label>
+              <label className="field">{t("vibrate")}<Switch aria-label={t("vibrate")} checked={S.vibrate} onCheckedChange={(v) => update({ vibrate: v })} /></label>
+              <div className="row"><Button onClick={() => playAlert(S.sound, S.volume)}>{t("preview")}</Button></div>
             </div>
             <div className="group">
               <div className="group-title">{t("grpStudy")}</div>
