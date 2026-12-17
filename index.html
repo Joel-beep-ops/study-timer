@@ -36,18 +36,30 @@
       isolation: isolate;
     }
 
-    /* Moving gradient: two soft glows drifting over a base gradient */
-    body::before {
-      content: "";
+    /* Moving mesh gradient: blurred color blobs drifting over a dark base */
+    .mesh {
       position: fixed;
-      inset: -20%;
+      inset: 0;
       z-index: -2;
-      background:
-        radial-gradient(circle at 25% 30%, var(--g1) 0%, transparent 45%),
-        radial-gradient(circle at 75% 70%, var(--g2) 0%, transparent 50%),
-        linear-gradient(135deg, var(--g3), var(--g4));
-      animation: drift 16s ease-in-out infinite alternate;
+      overflow: hidden;
+      filter: blur(90px) saturate(115%);
+      pointer-events: none;
     }
+    .mesh i {
+      position: absolute;
+      width: 70vmax;
+      height: 70vmax;
+      border-radius: 50%;
+      opacity: 0.95;
+    }
+    .mesh i:nth-child(1) { background: var(--g1); left: -20%; top: -25%; animation: float1 17s ease-in-out infinite alternate; }
+    .mesh i:nth-child(2) { background: var(--g2); right: -25%; top: -10%; animation: float2 21s ease-in-out infinite alternate; }
+    .mesh i:nth-child(3) { background: var(--g4); left: -10%; bottom: -30%; animation: float3 19s ease-in-out infinite alternate; }
+    .mesh i:nth-child(4) { background: var(--g2); right: -20%; bottom: -25%; opacity: 0.7; animation: float4 23s ease-in-out infinite alternate; }
+    @keyframes float1 { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(35vw, 20vh) scale(1.15); } }
+    @keyframes float2 { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(-30vw, 35vh) scale(0.9); } }
+    @keyframes float3 { 0% { transform: translate(0, 0) scale(1.05); } 100% { transform: translate(40vw, -25vh) scale(0.95); } }
+    @keyframes float4 { 0% { transform: translate(0, 0) scale(0.95); } 100% { transform: translate(-35vw, -30vh) scale(1.1); } }
 
     /* Strong grain on top */
     body::after {
@@ -61,11 +73,6 @@
       background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
     }
 
-    @keyframes drift {
-      0%   { transform: translate(0, 0) scale(1); }
-      50%  { transform: translate(6%, -4%) scale(1.08); }
-      100% { transform: translate(-5%, 5%) scale(1.02); }
-    }
 
     /* Header */
     .label {
@@ -184,6 +191,8 @@
   </style>
 </head>
 <body>
+
+  <div class="mesh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
   <div class="label" id="head"><span class="dot"></span>Focus</div>
   <div class="time" id="time">25:00</div>
@@ -367,16 +376,16 @@
 
     // Background color presets: [glow 1, glow 2, base 1, base 2]
     const PALETTES = [
-      ["#0b4d2a", "#0d6b64", "#03200f", "#0a4a45"], // Forest
-      ["#7a2e4a", "#c46a6a", "#2a0f1f", "#5a2440"], // Dusk rose
-      ["#c9a66b", "#e8d5b0", "#6b4f2a", "#a9825a"], // Sand
-      ["#0b3d6b", "#2a7fa8", "#061a2e", "#1b5e7a"], // Ocean
-      ["#5b4b8a", "#a48fd6", "#1c1433", "#7467a8"], // Lavender
-      ["#8a2d12", "#d9732f", "#2a0c05", "#5e1d0c"], // Ember
-      ["#2f8f7a", "#9fe0c8", "#0d3b32", "#4fb39b"], // Mint
-      ["#2e3a46", "#6f8193", "#0e1216", "#3d4b59"], // Slate
-      ["#d98a6b", "#f2c4a8", "#5c2f22", "#b8654a"], // Peach
-      ["#1a1f5c", "#3a4fb0", "#070a1f", "#242f80"]  // Midnight
+      ["#ff5a1f", "#e8221a", "#0d3a3a", "#f2a84b"], // Ember sunset
+      ["#f25a57", "#3d7a5c", "#3b6e56", "#b9865f"], // Rose sage
+      ["#d8e39a", "#6fa87a", "#1f1420", "#0d5a52"], // Cream mint
+      ["#6fa87a", "#9fd6b0", "#1c1a2b", "#0f5a52"], // Mint dusk
+      ["#e0c93a", "#e8862a", "#6a0d1e", "#c97a1e"], // Maroon gold
+      ["#d4d84a", "#a89a12", "#1d7d5c", "#e0553a"], // Lime forest
+      ["#0b7a6b", "#0a4a6b", "#d98700", "#0b4d45"], // Amber teal
+      ["#2a6fb0", "#c9d86a", "#0a2a3a", "#5fb3c0"], // Ocean dusk
+      ["#f08a6a", "#f4c7d0", "#5c2a3a", "#c64b5b"], // Blush
+      ["#ff7a2a", "#0a7a6a", "#1b1410", "#ffb020"]  // Teal ember
     ];
     const paletteEl = document.getElementById("palette");
     function applyPalette(i) {
