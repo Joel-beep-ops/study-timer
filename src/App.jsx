@@ -50,9 +50,9 @@ const GOOGLE_CLIENT_ID = "PASTE_YOUR_CLIENT_ID.apps.googleusercontent.com";
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
 const gear = (
-  <svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-    <circle cx="9" cy="9" r="2.5" />
-    <path d="M9 1.8v2.1M9 14.1v2.1M1.8 9h2.1M14.1 9h2.1M3.9 3.9l1.5 1.5M12.6 12.6l1.5 1.5M3.9 14.1l1.5-1.5M12.6 5.4l1.5-1.5" />
+  <svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+    <path d="M14.24 7.03 L16.42 7.34 L16.42 10.66 L14.24 10.97 L14.10 11.31 L15.42 13.07 L13.07 15.42 L11.31 14.10 L10.97 14.24 L10.66 16.42 L7.34 16.42 L7.03 14.24 L6.69 14.10 L4.93 15.42 L2.58 13.07 L3.90 11.31 L3.76 10.97 L1.58 10.66 L1.58 7.34 L3.76 7.03 L3.90 6.69 L2.58 4.93 L4.93 2.58 L6.69 3.90 L7.03 3.76 L7.34 1.58 L10.66 1.58 L10.97 3.76 L11.31 3.90 L13.07 2.58 L15.42 4.93 L14.10 6.69 Z" />
+    <circle cx="9" cy="9" r="2.4" />
   </svg>
 );
 
