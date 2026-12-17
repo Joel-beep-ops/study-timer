@@ -290,8 +290,65 @@
     }
     .swatch[aria-pressed="true"] { border-color: #fff; }
 
+    /* Study buddy: a simple 2D character with five animations */
+    .buddy-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .buddy { width: 200px; height: 200px; }
+    .buddy svg { width: 100%; height: 100%; overflow: visible; }
+    .buddy-modes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .buddy-modes button { font-size: 14px; padding: 8px 14px; min-width: 0; }
+    .buddy-modes button[aria-pressed="true"] { background: #fff; color: #000; border-color: #fff; }
+
+    /* Hidden by default; each mode shows its own props and motion */
+    .buddy .ball, .buddy .book, .buddy .food, .buddy .zzz, .buddy .closed, .buddy .mouth-open { opacity: 0; }
+    .buddy .body { transform-origin: 120px 200px; animation: bob 2.2s ease-in-out infinite; }
+    .buddy .open { animation: blink 4s infinite; transform-origin: center; transform-box: fill-box; }
+    .buddy .arm { transform-origin: 120px 150px; transform-box: view-box; }
+    @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @keyframes blink { 0%,94%,100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+
+    /* Eat */
+    .buddy[data-anim="eat"] .food { opacity: 1; animation: eatFood 1.6s ease-in-out infinite; }
+    .buddy[data-anim="eat"] .mouth { opacity: 0; }
+    .buddy[data-anim="eat"] .mouth-open { opacity: 1; animation: chomp 0.8s ease-in-out infinite; transform-origin: 120px 152px; transform-box: view-box; }
+    .buddy[data-anim="eat"] .arm.right { animation: reach 1.6s ease-in-out infinite; }
+    @keyframes eatFood { 0% { transform: translate(-40px, -60px); opacity: 0; } 30% { transform: translate(0, 0); opacity: 1; } 60%,100% { transform: translate(0, 0) scale(0.2); opacity: 0; } }
+    @keyframes chomp { 0%,100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
+    @keyframes reach { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-25deg); } }
+
+    /* Play */
+    .buddy[data-anim="play"] .ball { opacity: 1; animation: ballBounce 0.9s ease-in-out infinite; }
+    .buddy[data-anim="play"] .body { animation: hop 0.9s ease-in-out infinite; }
+    .buddy[data-anim="play"] .arm.left { animation: wave 0.9s ease-in-out infinite; }
+    .buddy[data-anim="play"] .arm.right { animation: wave 0.9s ease-in-out infinite reverse; }
+    @keyframes ballBounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-60px); } }
+    @keyframes hop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+    @keyframes wave { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-30deg); } }
+
+    /* Study */
+    .buddy[data-anim="study"] .book { opacity: 1; }
+    .buddy[data-anim="study"] .body { animation: lean 3s ease-in-out infinite; }
+    .buddy[data-anim="study"] .mouth { d: path("M104 152 L136 152"); }
+    .buddy[data-anim="study"] .arm.right { animation: write 0.5s ease-in-out infinite; }
+    @keyframes lean { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+    @keyframes write { 0%,100% { transform: rotate(0); } 50% { transform: rotate(10deg); } }
+
+    /* Sleep */
+    .buddy[data-anim="sleep"] .open { opacity: 0; }
+    .buddy[data-anim="sleep"] .closed { opacity: 1; }
+    .buddy[data-anim="sleep"] .zzz { opacity: 1; animation: zzz 2.4s ease-in-out infinite; }
+    .buddy[data-anim="sleep"] .zzz.z2 { animation-delay: 1.2s; }
+    .buddy[data-anim="sleep"] .body { animation: breathe 3.5s ease-in-out infinite; }
+    @keyframes zzz { 0% { transform: translate(0, 0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(20px, -40px); opacity: 0; } }
+    @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+
     @media (prefers-reduced-motion: reduce) {
       .mesh i { animation: none; }
+      .buddy * { animation: none !important; }
     }
   </style>
 </head>
@@ -311,6 +368,44 @@
   <div class="row">
     <button class="primary" id="toggle">Start</button>
     <button id="reset">Reset</button>
+  </div>
+
+  <div class="buddy-wrap" id="buddyWrap">
+    <div class="buddy" id="buddy" data-anim="idle">
+      <svg viewBox="0 0 240 240" role="img" aria-label="Study buddy">
+        <g class="body">
+          <ellipse cx="120" cy="140" rx="70" ry="75" fill="#ffb347"/>
+          <ellipse cx="84" cy="150" rx="9" ry="6" fill="#ff7f7f" opacity="0.6"/>
+          <ellipse cx="156" cy="150" rx="9" ry="6" fill="#ff7f7f" opacity="0.6"/>
+          <g class="open">
+            <circle cx="98" cy="122" r="9" fill="#222"/>
+            <circle cx="142" cy="122" r="9" fill="#222"/>
+          </g>
+          <g class="closed">
+            <path d="M88 124 Q98 132 108 124" stroke="#222" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <path d="M132 124 Q142 132 152 124" stroke="#222" stroke-width="5" fill="none" stroke-linecap="round"/>
+          </g>
+          <path class="mouth" d="M104 152 Q120 164 136 152" stroke="#222" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <ellipse class="mouth-open" cx="120" cy="154" rx="11" ry="9" fill="#7a1f1f"/>
+          <path class="arm left" d="M52 150 Q34 170 46 192" stroke="#ffb347" stroke-width="16" fill="none" stroke-linecap="round"/>
+          <path class="arm right" d="M188 150 Q206 170 194 192" stroke="#ffb347" stroke-width="16" fill="none" stroke-linecap="round"/>
+          <ellipse cx="95" cy="212" rx="18" ry="10" fill="#e0892f"/>
+          <ellipse cx="145" cy="212" rx="18" ry="10" fill="#e0892f"/>
+        </g>
+        <circle class="food" cx="120" cy="100" r="13" fill="#e74c3c"/>
+        <circle class="ball" cx="196" cy="110" r="14" fill="#4fc3f7"/>
+        <rect class="book" x="82" y="176" width="76" height="14" rx="3" fill="#6c5ce7"/>
+        <text class="zzz" x="168" y="70" font-size="28" font-weight="700" fill="#fff">z</text>
+        <text class="zzz z2" x="184" y="50" font-size="22" font-weight="700" fill="#fff">Z</text>
+      </svg>
+    </div>
+    <div class="buddy-modes" role="group" aria-label="Buddy mode">
+      <button data-mode="idle" aria-pressed="true">Idle</button>
+      <button data-mode="eat" aria-pressed="false">Eat</button>
+      <button data-mode="play" aria-pressed="false">Play</button>
+      <button data-mode="study" aria-pressed="false">Study</button>
+      <button data-mode="sleep" aria-pressed="false">Sleep</button>
+    </div>
   </div>
 
   <div class="widgets" id="widgets">
@@ -484,6 +579,7 @@
     toggleBtn.addEventListener("click", () => {
       if (timer) {
         stop();
+        setBuddy("idle");
         toggleBtn.textContent = "Resume";
         statusEl.textContent = "Paused";
       } else {
@@ -495,22 +591,45 @@
             stop();
             toggleBtn.textContent = "Start";
             statusEl.textContent = "Session complete. Take a short break.";
+            startBreak();
           }
           render();
         }, 1000);
         toggleBtn.textContent = "Pause";
         statusEl.textContent = "";
+        stopBreak();
+        setBuddy("study");
       }
       render();
     });
 
     resetBtn.addEventListener("click", () => {
       stop();
+      stopBreak();
+      setBuddy("idle");
       remaining = totalSec;
       toggleBtn.textContent = "Start";
       statusEl.textContent = "";
       render();
     });
+
+    // ---------- Study buddy ----------
+    let breakTimer = null;
+    function setBuddy(mode) {
+      document.getElementById("buddy").dataset.anim = mode;
+      document.querySelectorAll(".buddy-modes button").forEach(b =>
+        b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+    }
+    function stopBreak() { clearInterval(breakTimer); breakTimer = null; }
+    function startBreak() {
+      stopBreak();
+      const cycle = ["eat", "play", "sleep"];
+      let i = 0;
+      setBuddy(cycle[0]);
+      breakTimer = setInterval(() => { i = (i + 1) % cycle.length; setBuddy(cycle[i]); }, 6000);
+    }
+    document.querySelectorAll(".buddy-modes button").forEach(b =>
+      b.addEventListener("click", () => { stopBreak(); setBuddy(b.dataset.mode); }));
 
     // ---------- Browser Now Playing controls ----------
     const silent = $("silent");
