@@ -131,3 +131,21 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .mesh i { animation: none; }
 }
+
+/* Study buddy (Cozy Town player-1, 2x sheet scaled 1.5x) */
+.buddy {
+  --y: 0px; --n: 4;
+  width: 48px; height: 72px; padding: 0; border: 0; background: none; cursor: pointer;
+  background-image: url("/buddy/player-1.png");
+  background-size: 288px 2304px;
+  background-repeat: no-repeat;
+  background-position: 0 var(--y);
+  image-rendering: pixelated;
+  animation: buddy-x 1s steps(var(--n), jump-none) infinite;
+}
+.buddy[data-anim="sit"] { --y: -1152px; --n: 4; }
+.buddy[data-anim="eat"] { --y: -1728px; --n: 6; animation-iteration-count: 1; }
+@keyframes buddy-x {
+  from { background-position: 0 var(--y); }
+  to { background-position: calc((var(--n) - 1) * -48px) var(--y); }
+}

@@ -60,6 +60,7 @@ export default function App() {
   const [S, setS] = useState(loadSettings);
   const [photo, setPhoto] = useState(loadPhoto);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [eating, setEating] = useState(false);
   const [remaining, setRemaining] = useState(() => (loadSettings().presets[loadSettings().selected] || 25) * 60);
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState("");
@@ -234,6 +235,9 @@ export default function App() {
         <div className="clock-wrap">
           <div className={frosted ? "time frosted" : "time"} aria-label={`Time left ${fmt(remaining)}`}>{fmt(remaining)}</div>
         </div>
+        <button className="buddy" type="button" aria-label="Study buddy, tap to eat"
+          data-anim={eating ? "eat" : running ? "sit" : "idle"}
+          onClick={() => setEating(true)} onAnimationEnd={() => setEating(false)} />
 
         <div className="status">{status}</div>
 
