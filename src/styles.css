@@ -321,3 +321,15 @@ main.app { zoom: var(--ui-scale, 1); }
 .account-avatar { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #1d4f6b 0%, #2e7a86 50%, #e8a33a 100%); }
 .gsi-wrap { min-height: 44px; display: flex; justify-content: center; }
 .sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; margin-right: 8px; vertical-align: middle; }
+
+/* Tour polish */
+.tour-card { animation: tour-in 0.35s ease both; }
+@keyframes tour-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
+.tour-title { margin: 0; font-size: 22px; font-weight: 700; }
+.tour-dots { display: flex; gap: 8px; justify-content: center; }
+.tour-dots span { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.3); transition: background 0.2s, transform 0.2s; }
+.tour-dots span.on { background: #fff; transform: scale(1.25); }
+.tour-buttons { display: flex; gap: 10px; }
+.tour-skip { background: none !important; border: 0 !important; opacity: 0.7; }
+.tour-card p { max-width: 360px; }
+@media (prefers-reduced-motion: reduce) { .tour-card { animation: none; } }
