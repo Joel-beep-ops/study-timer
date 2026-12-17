@@ -353,3 +353,19 @@ main.app { zoom: var(--ui-scale, 1); }
 .danger-link { background: none; border: 0; color: rgba(255,255,255,0.7); text-decoration: underline; font: inherit; font-size: 14px; cursor: pointer; }
 .confirm-delete { display: flex; flex-direction: column; gap: 12px; align-items: center; }
 .confirm-delete p { margin: 0; font-size: 14px; }
+
+/* Buddy picker */
+.buddy-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; margin-top: 8px; }
+.buddy-card {
+  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 8px 12px;
+  border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 16px; background: transparent;
+  color: inherit; font: inherit; cursor: pointer;
+}
+.buddy-card.on { border-color: currentColor; box-shadow: 0 0 0 2px var(--accent, currentColor) inset; }
+.buddy-card:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.buddy-preview {
+  display: block; width: 48px; height: 72px; background-repeat: no-repeat; image-rendering: pixelated;
+  background-position: 0 var(--y); animation: buddy-x var(--dur) steps(var(--n), jump-none) infinite;
+}
+.buddy-name { font-size: 0.9em; }
+@media (prefers-reduced-motion: reduce) { .buddy-preview { animation: none; } }

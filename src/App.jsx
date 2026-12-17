@@ -622,12 +622,19 @@ export default function App() {
           </div>
           <div className="group">
             <div className="group-title">BUDDY</div>
-            <SegmentedControl
-              aria-label="Buddy character"
-              items={BUDDIES.map((b) => ({ value: b.id, label: b.label }))}
-              value={S.buddy}
-              onValueChange={(v) => update({ buddy: v })}
-            />
+            <div className="buddy-picker" role="radiogroup" aria-label="Buddy character">
+              {BUDDIES.map((b) => {
+                const on = S.buddy === b.id;
+                return (
+                  <button key={b.id} type="button" role="radio" aria-checked={on}
+                    className={"buddy-card" + (on ? " on" : "")}
+                    onClick={() => update({ buddy: b.id })}>
+                    <span className="buddy-preview" style={{ backgroundImage: `url(${b.src})`, backgroundSize: b.size, "--y": `${b.idle.y}px`, "--n": b.idle.n, "--dur": b.idle.dur }} />
+                    <span className="buddy-name">{b.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="group">
             <div className="group-title">TEXT AND ELEMENT SIZE</div>
