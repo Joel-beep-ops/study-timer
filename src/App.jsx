@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Tutor from "./Tutor.jsx";
+import Tour from "./Tour.jsx";
 import { Button, Glass, SegmentedControl, Select, Slider, Switch, TabBar, Toolbar, ToolbarTitle } from "glisse";
 
 // ---------- Presets ----------
@@ -95,6 +96,13 @@ export default function App() {
   const [mode, setMode] = useState("focus");
   const [view, setView] = useState("clock");
   const [fsMode, setFsMode] = useState(false);
+  const [tourOpen, setTourOpen] = useState(() => {
+    try { return !localStorage.getItem("focuzzz-tour-done"); } catch { return false; }
+  });
+  function closeTour() {
+    setTourOpen(false);
+    try { localStorage.setItem("focuzzz-tour-done", "1"); } catch {}
+  }
   const [wide, setWide] = useState(() => window.matchMedia("(min-width: 521px)").matches);
   const uiScale = S.uiSize ?? (wide ? 0.8 : 1);
   useEffect(() => {
@@ -441,6 +449,10 @@ export default function App() {
             <p className="muted">{Math.round(uiScale * 100)}%</p>
           </div>
           <div className="group">
+            <div className="group-title">HELP</div>
+            <div className="row"><Button onClick={() => setTourOpen(true)}>Replay the tour</Button></div>
+          </div>
+          <div className="group">
             <div className="group-title">STATS</div>
             <p className="stats-line">Studied {fmtSpan(today)} today · {fmtSpan(stats.total)} total</p>
           </div>
@@ -550,6 +562,7 @@ export default function App() {
           { value: "settings", label: "Settings", icon: gear },
         ]}
       />
+      <Tour open={tourOpen} onClose={closeTour} onGo={setView} />
       </main>
     </>
   );
