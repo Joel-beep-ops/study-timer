@@ -129,6 +129,13 @@ export default function App() {
     try { return JSON.parse(localStorage.getItem(ACCT_KEY)); } catch { return null; }
   });
   const [syncMsg, setSyncMsg] = useState("");
+  const [cookieOk, setCookieOk] = useState(() => {
+    try { return !!localStorage.getItem("focuzzz-cookies-ok"); } catch { return true; }
+  });
+  function acceptCookies() {
+    setCookieOk(true);
+    try { localStorage.setItem("focuzzz-cookies-ok", "1"); } catch {}
+  }
   const audioRef = useRef(null);
   const [audioSrc] = useState(() => silentWavUrl());
 
@@ -685,7 +692,17 @@ export default function App() {
           <div className="row"><Button variant="filled" onClick={() => setView("clock")}>Done</Button><Button destructive onClick={() => { setS({ ...DEFAULTS }); setRemaining(DEFAULTS.presets[DEFAULTS.selected] * 60); setRunning(false); }}>Reset all settings</Button></div>
         </div>
       </section>
-      <a className="coffee-link" href="/buymeacoffee/">Buy me a coffee</a>
+      <footer className="app-footer">
+        <a className="coffee-link" href="/buymeacoffee/">Buy me a coffee</a>
+        <p>© 2026 Joel Aragão. All rights reserved.</p>
+        <p>Developed by Joel Aragão · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
+      </footer>
+      {!cookieOk && (
+        <div className="cookie-bar" role="region" aria-label="Cookie notice">
+          <p>This site uses your browser's storage to save your settings and notes. Google sign-in and calendar use cookies set by Google. <a href="/privacy/">Learn more</a></p>
+          <button type="button" onClick={acceptCookies}>OK</button>
+        </div>
+      )}
       <TabBar
         className="bottom-nav"
         aria-label="Main navigation"
