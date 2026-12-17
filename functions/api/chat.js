@@ -17,6 +17,6 @@ export async function onRequestPost({ request, env }) {
     const out = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", { messages, max_tokens: 400 });
     return Response.json({ reply: out.response || "" });
   } catch (e) {
-    return Response.json({ error: "The tutor is unavailable right now. Try again later." }, { status: 500 });
+    return Response.json({ error: "Tutor error: " + (e && e.message ? e.message : String(e)) + (env.AI ? "" : " (AI binding missing)") }, { status: 500 });
   }
 }
