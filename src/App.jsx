@@ -73,6 +73,7 @@ const gear = (
 );
 
 const STATS_KEY = "focuzzz-stats";
+const GCAL_KEY = "focuzzz-gcal";
 function loadStats() {
   try { const s = JSON.parse(localStorage.getItem(STATS_KEY)); if (s && s.days) return s; } catch {}
   return { total: 0, days: {} };
@@ -96,12 +97,38 @@ export default function App() {
   const [stats, setStats] = useState(loadStats);
   const [now, setNow] = useState(() => Date.now());
   const tokenRef = useRef(null);
+  const expRef = useRef(0);
   const audioRef = useRef(null);
   const [audioSrc] = useState(() => silentWavUrl());
 
   const totalSec = (S.presets[S.selected] || 25) * 60;
   const update = (patch) => setS((prev) => ({ ...prev, ...patch }));
 
+  // Stay signed in: reuse the saved calendar token, or reconnect quietly
+  useEffect(() => {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(GCAL_KEY)); } catch {}
+    if (saved && saved.exp > Date.now()) {
+      tokenRef.current = saved.token;
+      expRef.current = saved.exp;
+      setCalConnected(true);
+      loadToday();
+      return undefined;
+    }
+    if (S.calConnected) {
+      const t = setTimeout(() => requestCalendar({ prompt: "" }), 1500);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, []);
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (!tokenRef.current) return;
+      if (Date.now() > expRef.current) requestCalendar({ prompt: "" });
+      else loadToday();
+    }, 5 * 60 * 1000);
+    return () => clearInterval(id);
+  }, []);
   // Save settings
   useEffect(() => {
     try { localStorage.setItem("timer-settings-v3", JSON.stringify(S)); } catch {}
@@ -197,24 +224,28 @@ export default function App() {
     setStatus("");
   }
 
-  // Google Calendar (read-only, today's events)
-  function connectCalendar() {
-    if (!window.google || GOOGLE_CLIENT_ID.startsWith("PASTE")) {
-      setStatus("Add your Google Client ID in the code to connect.");
-      return;
-    }
+  // Google Calendar (read-only, today's events). The token is saved in this browser
+  // and refreshed quietly when it expires, so you stay signed in.
+  function requestCalendar(opts) {
+    if (!window.google || GOOGLE_CLIENT_ID.startsWith("PASTE")) return false;
     const client = google.accounts.oauth2.initTokenClient({
       client_id: GOOGLE_CLIENT_ID,
       scope: "https://www.googleapis.com/auth/calendar.readonly",
       callback: (resp) => {
-        if (resp.access_token) {
-          tokenRef.current = resp.access_token;
-          setCalConnected(true); update({ calConnected: true });
-          loadToday();
-        }
+        if (!resp.access_token) return;
+        tokenRef.current = resp.access_token;
+        expRef.current = Date.now() + (Number(resp.expires_in || 3600) - 60) * 1000;
+        try { localStorage.setItem(GCAL_KEY, JSON.stringify({ token: resp.access_token, exp: expRef.current })); } catch {}
+        setCalConnected(true);
+        update({ calConnected: true });
+        loadToday();
       },
     });
-    client.requestAccessToken();
+    client.requestAccessToken(opts);
+    return true;
+  }
+  function connectCalendar() {
+    if (!requestCalendar({})) setStatus("Add your Google Client ID in the code to connect.");
   }
   async function loadToday() {
     const start = new Date(); start.setHours(0, 0, 0, 0);
@@ -223,6 +254,7 @@ export default function App() {
       timeMin: start.toISOString(), timeMax: end.toISOString(), singleEvents: "true", orderBy: "startTime",
     });
     const res = await fetch(url, { headers: { Authorization: "Bearer " + tokenRef.current } });
+    if (res.status === 401) { requestCalendar({ prompt: "" }); return; }
     const data = await res.json();
     setEvents(data.items || []);
   }
