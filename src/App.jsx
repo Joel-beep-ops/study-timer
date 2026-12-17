@@ -799,26 +799,26 @@ export default function App() {
           <p>{t("rights")}</p>
           <p>{t("devBy")} · <a href="/privacy/">{t("privacy")}</a> · <a href="/terms/">{t("terms")}</a></p>
         </footer>
-        {!cookieOk && (
-          <div className="cookie-bar" role="region" aria-label="Cookie notice">
-            <p>{t("cookieText")} <a href="/privacy/">{t("learnMore")}</a></p>
-            <button type="button" onClick={acceptCookies}>{t("ok")}</button>
-          </div>
-        )}
-        <TabBar
-          className="bottom-nav"
-          aria-label={t("navSettings")}
-          value={view}
-          onValueChange={(v) => setView(v)}
-          items={[
-            { value: "clock", label: t("navClock"), icon: timerIcon },
-            { value: "notes", label: t("navNotes"), icon: notesIcon },
-            { value: "chat", label: t("navChat"), icon: tutorIcon },
-            { value: "settings", label: t("navSettings"), icon: gear },
-          ]}
-        />
-        <Tour open={tourOpen} onClose={closeTour} onGo={setView} t={t} />
       </main>
+      {!cookieOk && (
+        <div className="cookie-bar" role="region" aria-label="Cookie notice">
+          <p>{t("cookieText")} <a href="/privacy/">{t("learnMore")}</a></p>
+          <button type="button" onClick={acceptCookies}>{t("ok")}</button>
+        </div>
+      )}
+      <TabBar
+        className="bottom-nav"
+        aria-label={t("navSettings")}
+        value={view}
+        onValueChange={(v) => setView(v)}
+        items={[
+          { value: "clock", label: t("navClock"), icon: timerIcon },
+          { value: "notes", label: t("navNotes"), icon: notesIcon },
+          { value: "chat", label: t("navChat"), icon: tutorIcon },
+          { value: "settings", label: t("navSettings"), icon: gear },
+        ]}
+      />
+      <Tour open={tourOpen} onClose={closeTour} onGo={setView} t={t} />
     </>
   );
 }
