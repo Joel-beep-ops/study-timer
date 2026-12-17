@@ -75,11 +75,17 @@ const gear = (
 
 const PLAYER = { size: "288px 2304px", idle: { y: -288, n: 6, dur: "0.6s", iter: "infinite" }, sit: { y: -1152, n: 4, dur: "1s", iter: "infinite" }, eat: { y: -1728, n: 6, dur: "1s", iter: "1" } };
 const NEIGHBOR = { size: "288px 576px", idle: { y: -288, n: 6, dur: "0.6s", iter: "infinite" }, sit: { y: 0, n: 4, dur: "1s", iter: "infinite" }, eat: { y: -288, n: 6, dur: "0.6s", iter: "1" } };
+// 3D Kenney characters rendered to 8-frame sheets (96x144 frames), rows: idle, walk, sit (squat), eat (hop)
+const KENNEY = { size: "384px 288px", idle: { y: 0, n: 8, dur: "1.2s", iter: "infinite" }, sit: { y: -144, n: 8, dur: "1.2s", iter: "infinite" }, eat: { y: -216, n: 8, dur: "1s", iter: "1" } };
 const BUDDIES = [
   { id: "player-1", label: "Player 1", src: "/buddy/player-1.png", ...PLAYER },
   { id: "player-2", label: "Player 2", src: "/buddy/player-2.png", ...PLAYER },
   { id: "barista", label: "Barista", src: "/buddy/neighbor-1.png", ...NEIGHBOR },
   { id: "baker", label: "Baker", src: "/buddy/neighbor-2.png", ...NEIGHBOR },
+  { id: "adventurer", label: "Adventurer", src: "/buddy/kenney-adventurer.png", ...KENNEY },
+  { id: "cyborg", label: "Cyborg", src: "/buddy/kenney-cyborg.png", ...KENNEY },
+  { id: "human", label: "Human", src: "/buddy/kenney-human.png", ...KENNEY },
+  { id: "human-f", label: "Human F", src: "/buddy/kenney-human-f.png", ...KENNEY },
 ];
 const STATS_KEY = "focuzzz-stats";
 const GCAL_KEY = "focuzzz-gcal";
