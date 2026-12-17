@@ -280,3 +280,8 @@ html { overflow-x: hidden; }
   .panel { padding: 26px; }
   .settings { gap: 40px; }
 }
+
+/* Smaller bottom bar */
+.bottom-nav { width: min(300px, calc(100vw - 64px)); height: 58px; border-radius: 29px; }
+.bottom-nav svg { width: 20px; height: 20px; }
+.bottom-nav .lg-tab-label { font-size: 11px; }
