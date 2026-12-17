@@ -10,13 +10,12 @@
       <stop offset="1" stop-color="#e6f0ee"/>
     </linearGradient>
   <filter id="grain" x="0" y="0" width="100%" height="100%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch" result="n"/>
-      <feColorMatrix type="saturate" values="0" in="n" result="g"/>
-      <feComponentTransfer in="g"><feFuncA type="linear" slope="0" intercept="0.9"/></feComponentTransfer>
-      <feBlend in="SourceGraphic" mode="overlay"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
     </filter>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)" filter="url(#grain)"/>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" filter="url(#grain)" opacity="0.33" style="mix-blend-mode:soft-light"/>
   <!-- pixel clock ring -->
   <g fill="url(#fg)">
     <rect x="152" y="96" width="208" height="32"/>
