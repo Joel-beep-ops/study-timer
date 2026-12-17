@@ -511,6 +511,9 @@
       <div class="group">
         <div class="group-title">BACKGROUND</div>
         <div class="palette" id="palette" role="group" aria-label="Background color"></div>
+        <div class="row" style="justify-content:flex-start;">
+          <button class="small" data-reset="background">Reset background</button>
+        </div>
       </div>
 
       <div class="group">
@@ -518,6 +521,9 @@
         <div class="field">Preset 1 (minutes)<input type="number" id="p0" min="1" max="240"></div>
         <div class="field">Preset 2 (minutes)<input type="number" id="p1" min="1" max="240"></div>
         <div class="field">Preset 3 (minutes)<input type="number" id="p2" min="1" max="240"></div>
+        <div class="row" style="justify-content:flex-start;">
+          <button class="small" data-reset="timer">Reset timer presets</button>
+        </div>
         <label class="field">Digit color<input type="color" id="digit"></label>
       </div>
 
@@ -539,6 +545,18 @@
           </select>
         </label>
         <label class="field">Digit color<input type="color" id="digit"></label>
+        <div class="row" style="justify-content:flex-start;">
+          <button class="small" data-reset="clock">Reset clock</button>
+        </div>
+        <label class="field">Digit color<input type="color" id="digit"></label>
+      </div>
+
+      <div class="group">
+        <div class="group-title">GLASS</div>
+        <label class="field">Liquid glass (refraction)<input type="checkbox" id="liquid"></label>
+        <div class="row" style="justify-content:flex-start;">
+          <button class="small" data-reset="glass">Reset glass</button>
+        </div>
       </div>
 
       <details class="advanced">
@@ -574,7 +592,6 @@
         <label class="field">Edge light
           <input type="range" id="glassRim" min="0" max="1" step="0.05">
         </label>
-        <label class="field">Liquid glass (refraction)<input type="checkbox" id="liquid"></label>
         <label class="field">Refraction strength
           <input type="range" id="refract" min="0" max="80" step="2">
         </label>
@@ -595,6 +612,9 @@
         <div class="group-title">WIDGETS</div>
         <label class="field">Show calendar<input type="checkbox" id="showCal"></label>
         <label class="field">Show notes<input type="checkbox" id="showNotes"></label>
+        <div class="row" style="justify-content:flex-start;">
+          <button class="small" data-reset="widgets">Reset widgets</button>
+        </div>
       </div>
 
       <div class="group">
@@ -969,6 +989,28 @@
       $("photoFile").value = "";
       $("photoMsg").textContent = "Photo removed.";
       applyPhoto(null);
+    });
+
+    // ---------- Quick resets ----------
+    const RESET_KEYS = {
+      background: ["palette", "speed", "grain"],
+      clock: ["clockFont", "clockWeight", "clockWidth", "clockStyle", "digit"],
+      timer: ["presets", "selected"],
+      widgets: ["showCal", "showNotes"],
+      glass: ["glassBlur", "glassTint", "glassRim", "liquid", "refract"]
+    };
+    document.querySelectorAll("[data-reset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        RESET_KEYS[btn.dataset.reset].forEach(k => { S[k] = JSON.parse(JSON.stringify(DEFAULTS[k])); });
+        saveSettings();
+        applySettings();
+        openSheet();
+        if (btn.dataset.reset === "timer" && !timer) {
+          totalSec = S.presets[S.selected] * 60;
+          remaining = totalSec;
+          render();
+        }
+      });
     });
 
     applySettings();
