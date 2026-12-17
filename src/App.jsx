@@ -94,6 +94,8 @@ export default function App() {
   const [calConnected, setCalConnected] = useState(false);
   const [mode, setMode] = useState("focus");
   const [view, setView] = useState("clock");
+  const [fsMode, setFsMode] = useState(false);
+  const fsActive = fsMode && view === "clock";
   const [stats, setStats] = useState(loadStats);
   const [now, setNow] = useState(() => Date.now());
   const tokenRef = useRef(null);
@@ -103,6 +105,27 @@ export default function App() {
 
   const totalSec = (S.presets[S.selected] || 25) * 60;
   const update = (patch) => setS((prev) => ({ ...prev, ...patch }));
+
+  // Clock-only fullscreen
+  useEffect(() => {
+    document.body.classList.toggle("clock-fs", fsActive);
+    const onKey = (e) => { if (e.key === "Escape") exitFs(); };
+    const onFsChange = () => { if (!document.fullscreenElement) setFsMode(false); };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("fullscreenchange", onFsChange);
+    };
+  }, [fsActive]);
+  function enterFs() {
+    setFsMode(true);
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+  function exitFs() {
+    setFsMode(false);
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  }
 
   // Stay signed in: reuse the saved calendar token, or reconnect quietly
   useEffect(() => {
@@ -324,6 +347,7 @@ export default function App() {
       <main className="app">
         {view === "clock" && (
           <>
+            {fsActive && <button type="button" className="fs-exit" onClick={exitFs}>Exit</button>}
         {(running || mode === "break") && (
           <div className={running ? "label running" : "label"}><span className="dot" />{mode === "break" ? "Break" : "Focusing"}</div>
         )}
@@ -353,6 +377,7 @@ export default function App() {
         <div className="controls">
           <Button variant="filled" onClick={toggle}>{running ? "Pause" : remaining === totalSec || remaining === 0 ? "Start" : "Resume"}</Button>
           <Button onClick={reset}>Reset</Button>
+          <Button onClick={enterFs}>Fullscreen</Button>
         </div>
 
             <div className="widgets">

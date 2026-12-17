@@ -285,3 +285,12 @@ html { overflow-x: hidden; }
 .bottom-nav { width: min(300px, calc(100vw - 64px)); height: 58px; border-radius: 29px; }
 .bottom-nav svg { width: 20px; height: 20px; }
 .bottom-nav .lg-tab-label { font-size: 11px; }
+
+/* Clock-only fullscreen */
+body.clock-fs .header, body.clock-fs .bottom-nav, body.clock-fs .tutor-drawer { display: none !important; }
+body.clock-fs .app { justify-content: center; min-height: 100vh; padding: 24px; }
+body.clock-fs .app > :not(.clock-wrap):not(.fs-exit) { display: none !important; }
+body.clock-fs .clock-wrap { padding: 0; width: 100%; }
+body.clock-fs .time { font-size: min(30vw, 40vh); }
+body.clock-fs .time-cal { font-size: min(9vw, 12vh); }
+.fs-exit { position: fixed; top: max(16px, env(safe-area-inset-top, 0px)); right: 16px; z-index: 30; padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.25); color: #fff; font: inherit; cursor: pointer; }
