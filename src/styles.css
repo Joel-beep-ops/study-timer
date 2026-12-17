@@ -213,3 +213,18 @@ body {
 @media (max-width: 520px) {
   .tutor-drawer { width: 100vw; border-left: 0; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 }
+
+/* Phone: more breathing room (overrides earlier phone rules) */
+@media (max-width: 520px) {
+  .app { gap: 22px; padding: 100px 22px 56px; }
+  .buddy { margin-bottom: 4px; }
+  .clock-wrap { padding: 12px 0; }
+  .time { line-height: 1.1; }
+  .time-cal { padding: 0 8px; }
+  .stats { margin: 4px 0; }
+  .controls { gap: 14px; }
+  .widgets { gap: 20px; }
+  .panel { padding: 24px; gap: 16px; }
+  .panel li { padding: 16px 0; }
+  .settings { gap: 30px; }
+}
