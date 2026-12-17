@@ -20,6 +20,10 @@
       --glass: rgba(255, 255, 255, 0.08);
       --glass-line: rgba(255, 255, 255, 0.14);
       --accent: #ff453a;
+      --glass-blur: 18px;
+      --glass-bg: rgba(255, 255, 255, 0.08);
+      --glass-rim: 0.25;
+      --glass-filter: blur(18px) saturate(160%);
       --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
     }
     * { box-sizing: border-box; }
@@ -346,6 +350,21 @@
     @keyframes zzz { 0% { transform: translate(0, 0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(20px, -40px); opacity: 0; } }
     @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 
+    /* Glass: applies to every element (buttons, cards, sheet, inputs) */
+    button, .card, .sheet-card, textarea, input[type="number"] {
+      background: var(--glass-bg);
+      border-color: rgba(255, 255, 255, 0.22);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, var(--glass-rim)),
+        inset 0 -1px 0 rgba(255, 255, 255, calc(var(--glass-rim) * 0.4)),
+        0 8px 32px rgba(0, 0, 0, 0.12);
+      backdrop-filter: var(--glass-filter);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    }
+    button.primary, button.choice[aria-pressed="true"], .buddy-modes button[aria-pressed="true"] {
+      background: #fff;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .mesh i { animation: none; }
       .buddy * { animation: none !important; }
@@ -353,6 +372,14 @@
   </style>
 </head>
 <body>
+
+  <!-- Liquid refraction filter used by the glass when Liquid glass is on -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="liquid" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap id="liquidDisp" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
 
   <div class="mesh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="photo" id="photo" aria-hidden="true"></div>
@@ -451,6 +478,24 @@
       </div>
 
       <div class="group">
+        <div class="group-title">GLASS</div>
+        <label class="field">Frost intensity
+          <input type="range" id="glassBlur" min="0" max="40" step="1">
+        </label>
+        <label class="field">Glass tint
+          <input type="range" id="glassTint" min="0" max="0.4" step="0.02">
+        </label>
+        <label class="field">Edge light
+          <input type="range" id="glassRim" min="0" max="1" step="0.05">
+        </label>
+        <label class="field">Liquid glass (refraction)<input type="checkbox" id="liquid"></label>
+        <label class="field">Refraction strength
+          <input type="range" id="refract" min="0" max="80" step="2">
+        </label>
+        <p class="empty" style="margin:0;">Liquid glass bends light at the edges. It works in Chrome and Edge; Safari and Firefox show frosted glass only.</p>
+      </div>
+
+      <div class="group">
         <div class="group-title">BACKGROUND IMAGE</div>
         <label class="field">Choose a photo<input type="file" id="photoFile" accept="image/*"></label>
         <div class="row" style="justify-content:flex-start;">
@@ -495,7 +540,8 @@
     const DEFAULTS = {
       palette: 0, speed: 1.5, grain: 0.55, digit: "#ffffff",
       presets: [15, 25, 45], selected: 1,
-      showCal: true, showNotes: true, notes: ""
+      showCal: true, showNotes: true, notes: "",
+      glassBlur: 18, glassTint: 0.08, glassRim: 0.25, liquid: false, refract: 30
     };
     let S = loadSettings();
 
@@ -525,6 +571,13 @@
       root.setProperty("--speed", String(S.speed));
       root.setProperty("--grain", String(S.grain));
       root.setProperty("--digit", S.digit);
+      root.setProperty("--glass-blur", S.glassBlur + "px");
+      root.setProperty("--glass-bg", "rgba(255, 255, 255, " + S.glassTint + ")");
+      root.setProperty("--glass-rim", String(S.glassRim));
+      root.setProperty("--glass-filter", S.liquid
+        ? "url(#liquid) blur(" + S.glassBlur + "px) saturate(170%)"
+        : "blur(" + S.glassBlur + "px) saturate(160%)");
+      document.getElementById("liquidDisp").setAttribute("scale", S.liquid ? S.refract : 0);
       $("calWidget").hidden = !S.showCal;
       $("notesWidget").hidden = !S.showNotes;
       document.querySelectorAll("#palette .swatch").forEach((b, n) =>
@@ -735,6 +788,11 @@
       $("p1").value = S.presets[1];
       $("p2").value = S.presets[2];
       $("digit").value = S.digit;
+      $("glassBlur").value = S.glassBlur;
+      $("glassTint").value = S.glassTint;
+      $("glassRim").value = S.glassRim;
+      $("refract").value = S.refract;
+      $("liquid").checked = S.liquid;
       $("showCal").checked = S.showCal;
       $("showNotes").checked = S.showNotes;
       sheet.hidden = false;
@@ -756,6 +814,11 @@
         if (S.selected === i) selectPreset(i); else renderPresets();
       });
     });
+    $("glassBlur").addEventListener("input", e => { S.glassBlur = Number(e.target.value); saveSettings(); applySettings(); });
+    $("glassTint").addEventListener("input", e => { S.glassTint = Number(e.target.value); saveSettings(); applySettings(); });
+    $("glassRim").addEventListener("input", e => { S.glassRim = Number(e.target.value); saveSettings(); applySettings(); });
+    $("refract").addEventListener("input", e => { S.refract = Number(e.target.value); saveSettings(); applySettings(); });
+    $("liquid").addEventListener("change", e => { S.liquid = e.target.checked; saveSettings(); applySettings(); });
     $("showCal").addEventListener("change", e => { S.showCal = e.target.checked; saveSettings(); applySettings(); });
     $("showNotes").addEventListener("change", e => { S.showNotes = e.target.checked; saveSettings(); applySettings(); });
     $("notes").addEventListener("input", e => { S.notes = e.target.value; saveSettings(); });
