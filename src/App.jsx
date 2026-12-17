@@ -231,9 +231,9 @@ export default function App() {
       <main className="app">
         <div className={running ? "label running" : "label"}><span className="dot" />{running ? "Focusing" : "Focus"}</div>
 
-        <Glass className="clock-wrap" variant={S.glassVariant} style={glassVars} aria-live="off">
+        <div className="clock-wrap">
           <div className={frosted ? "time frosted" : "time"} aria-label={`Time left ${fmt(remaining)}`}>{fmt(remaining)}</div>
-        </Glass>
+        </div>
 
         <div className="status">{status}</div>
 
