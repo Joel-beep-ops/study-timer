@@ -54,7 +54,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 40px;
+  gap: 16px;
   padding: 88px 16px 48px;
   width: 100%;
 }
@@ -64,7 +64,7 @@ body {
 .running .dot { background: #ff453a; box-shadow: 0 0 14px #ff453a; }
 
 /* Clock */
-.clock-wrap { padding: 28px 0; max-width: 100%; }
+.clock-wrap { padding: 4px 0; max-width: 100%; }
 .time {
   font-family: var(--clock-font), system-ui, sans-serif;
   font-size: clamp(96px, 24vw, 200px);
@@ -136,7 +136,7 @@ body {
 /* Study buddy (Cozy Town player-1, 2x sheet scaled 1.5x) */
 .buddy {
   --y: 0px; --n: 4;
-  width: 48px; height: 72px; margin: 0 auto 8px; display: block; padding: 0; border: 0; background: none; cursor: pointer;
+  width: 48px; height: 72px; margin: 0 auto 0; display: block; padding: 0; border: 0; background: none; cursor: pointer;
   background-image: url("/buddy/player-1.png");
   background-size: 288px 2304px;
   background-repeat: no-repeat;
@@ -165,4 +165,4 @@ body {
   .controls { gap: 10px; }
 }
 
-.app-logo { border-radius: 7px; margin-right: 8px; vertical-align: middle; }
+.app-logo { margin-right: 8px; vertical-align: middle; }
