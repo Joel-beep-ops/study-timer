@@ -21,7 +21,7 @@ const FONTS = ["Silkscreen", "Doto", "Inter", "Archivo", "Roboto Flex", "Space G
 const DEFAULTS = {
   palette: 0, speed: 0.6, grain: 0.55, digit: "#ffffff",
   presets: [15, 25, 45], selected: 1,
-  showCal: true, showNotes: true, notes: "", uiSize: null, breakMin: 5, useCal: false, calConnected: false, tutorLimit: 30, tutorContext: "",
+  showCal: true, showNotes: true, notes: "", buddy: "player-1", uiSize: null, breakMin: 5, useCal: false, calConnected: false, tutorLimit: 30, tutorContext: "",
   clockFont: "Silkscreen", clockWeight: 700, clockWidth: 1.4, clockStyle: "glass",
   glassVariant: "regular", glassTint: "#ffffff", glassDepth: 0.55, glassBlur: 22,
 };
@@ -73,6 +73,14 @@ const gear = (
   </svg>
 );
 
+const PLAYER = { size: "288px 2304px", idle: { y: -288, n: 6, dur: "0.6s", iter: "infinite" }, sit: { y: -1152, n: 4, dur: "1s", iter: "infinite" }, eat: { y: -1728, n: 6, dur: "1s", iter: "1" } };
+const NEIGHBOR = { size: "288px 576px", idle: { y: -288, n: 6, dur: "0.6s", iter: "infinite" }, sit: { y: 0, n: 4, dur: "1s", iter: "infinite" }, eat: { y: -288, n: 6, dur: "0.6s", iter: "1" } };
+const BUDDIES = [
+  { id: "player-1", label: "Player 1", src: "/buddy/player-1.png", ...PLAYER },
+  { id: "player-2", label: "Player 2", src: "/buddy/player-2.png", ...PLAYER },
+  { id: "barista", label: "Barista", src: "/buddy/neighbor-1.png", ...NEIGHBOR },
+  { id: "baker", label: "Baker", src: "/buddy/neighbor-2.png", ...NEIGHBOR },
+];
 const STATS_KEY = "focuzzz-stats";
 const GCAL_KEY = "focuzzz-gcal";
 const ACCT_KEY = "focuzzz-account";
@@ -466,6 +474,9 @@ export default function App() {
     "--lg-blur": `${Math.max(0, S.glassBlur / 10)}px`,
   };
 
+  const buddy = BUDDIES.find((b) => b.id === S.buddy) || BUDDIES[0];
+  const buddyAnim = eating ? "eat" : running ? "sit" : "idle";
+  const ba = buddy[buddyAnim];
   const timed = (events || []).filter((e) => e.start && e.start.dateTime);
   const cur = timed.find((e) => new Date(e.start.dateTime) <= now && now < new Date(e.end.dateTime));
   const curLeft = cur ? Math.max(0, Math.floor((new Date(cur.end.dateTime) - now) / 1000)) : 0;
@@ -507,7 +518,8 @@ export default function App() {
         )}
 
         <button className="buddy" type="button" aria-label="Study buddy, tap to eat"
-          data-anim={eating ? "eat" : running ? "sit" : "idle"}
+          data-anim={buddyAnim}
+          style={{ backgroundImage: `url(${buddy.src})`, backgroundSize: buddy.size, "--y": `${ba.y}px`, "--n": ba.n, "--dur": ba.dur, animationIterationCount: ba.iter }}
           onClick={() => setEating(true)} onAnimationEnd={() => setEating(false)} />
         <div className="clock-wrap">
           {showCalTimer ? (
@@ -607,6 +619,15 @@ export default function App() {
                 <div ref={gsiRef} className="gsi-wrap" />
               </>
             )}
+          </div>
+          <div className="group">
+            <div className="group-title">BUDDY</div>
+            <SegmentedControl
+              aria-label="Buddy character"
+              items={BUDDIES.map((b) => ({ value: b.id, label: b.label }))}
+              value={S.buddy}
+              onValueChange={(v) => update({ buddy: v })}
+            />
           </div>
           <div className="group">
             <div className="group-title">TEXT AND ELEMENT SIZE</div>
