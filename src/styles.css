@@ -153,7 +153,10 @@ body {
 
 /* Phone layout */
 @media (max-width: 520px) {
-  .app { gap: 12px; padding: 84px 16px 40px; }
+  .app { gap: 4px; padding: 84px 16px 40px; }
+  .time { line-height: 0.9; }
+  .label { margin: 0; }
+  .status { min-height: 0; }
   .time { font-size: clamp(56px, 15vw, 120px); }
   .clock-wrap { padding: 0; }
   .buddy { margin: 0 auto; }
