@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Timer</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111111;
+      --muted: #6b6b6b;
+      --accent: #111111;
+      --line: #e6e6e6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      padding: 24px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 56px;
+    }
+    .time {
+      font-size: clamp(88px, 22vw, 180px);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .label {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button {
+      font: inherit;
+      font-size: 18px;
+      font-weight: 600;
+      padding: 18px 32px;
+      border-radius: 12px;
+      border: 2px solid var(--accent);
+      background: var(--bg);
+      color: var(--fg);
+      cursor: pointer;
+      min-width: 140px;
+    }
+    button.primary { background: var(--accent); color: var(--bg); }
+    button.choice[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+    button:focus-visible { outline: 3px solid var(--muted); outline-offset: 3px; }
+    .agenda {
+      width: 100%;
+      max-width: 520px;
+      border-top: 2px solid var(--line);
+      padding-top: 28px;
+    }
+    .agenda ul { list-style: none; padding: 0; margin: 16px 0 0; }
+    .agenda li {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 18px;
+    }
+    .agenda li span:last-child { color: var(--muted); white-space: nowrap; }
+    .empty { color: var(--muted); font-size: 18px; margin: 16px 0 0; }
+    .status { font-size: 18px; color: var(--muted); min-height: 1.4em; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <div class="label">Focus</div>
+  <div class="time" id="time">25:00</div>
+  <div class="status" id="status"></div>
+
+  <div class="row" role="group" aria-label="Session length">
+    <button class="choice" data-min="15" aria-pressed="false">15 min</button>
+    <button class="choice" data-min="25" aria-pressed="true">25 min</button>
+    <button class="choice" data-min="45" aria-pressed="false">45 min</button>
+  </div>
+
+  <div class="row">
+    <button class="primary" id="toggle">Start</button>
+    <button id="reset">Reset</button>
+  </div>
+
+  <section class="agenda" aria-labelledby="agenda-title">
+    <div class="label" id="agenda-title">Today</div>
+    <div class="row" style="justify-content:flex-start; margin-top:16px;">
+      <button id="connect">Connect Google Calendar</button>
+    </div>
+    <ul id="events"></ul>
+    <p class="empty" id="empty" hidden>No events today.</p>
+  </section>
+
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script>
+    // SETUP: create an OAuth Web client in Google Cloud Console, add your site's
+    // address as an authorized JavaScript origin, and paste its Client ID here.
+    const GOOGLE_CLIENT_ID = "PASTE_YOUR_CLIENT_ID.apps.googleusercontent.com";
+
+    const timeEl = document.getElementById("time");
+    const toggleBtn = document.getElementById("toggle");
+    const resetBtn = document.getElementById("reset");
+    const statusEl = document.getElementById("status");
+    const choices = document.querySelectorAll(".choice");
+    const eventsEl = document.getElementById("events");
+    const emptyEl = document.getElementById("empty");
+    const connectBtn = document.getElementById("connect");
+
+    let totalSec = 25 * 60;
+    let remaining = totalSec;
+    let timer = null;
+
+    function fmt(s) {
+      const m = Math.floor(s / 60), r = s % 60;
+      return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+    }
+    function render() {
+      timeEl.textContent = fmt(remaining);
+      document.title = (timer ? fmt(remaining) + " · " : "") + "Study Timer";
+    }
+    function stop() { clearInterval(timer); timer = null; }
+
+    toggleBtn.addEventListener("click", () => {
+      if (timer) {
+        stop();
+        toggleBtn.textContent = "Resume";
+        statusEl.textContent = "Paused";
+      } else {
+        if (remaining === 0) remaining = totalSec;
+        timer = setInterval(() => {
+          remaining--;
+          if (remaining <= 0) {
+            remaining = 0;
+            stop();
+            toggleBtn.textContent = "Start";
+            statusEl.textContent = "Session complete. Take a short break.";
+          }
+          render();
+        }, 1000);
+        toggleBtn.textContent = "Pause";
+        statusEl.textContent = "";
+      }
+      render();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      stop();
+      remaining = totalSec;
+      toggleBtn.textContent = "Start";
+      statusEl.textContent = "";
+      render();
+    });
+
+    choices.forEach(btn => btn.addEventListener("click", () => {
+      stop();
+      totalSec = Number(btn.dataset.min) * 60;
+      remaining = totalSec;
+      choices.forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      toggleBtn.textContent = "Start";
+      statusEl.textContent = "";
+      render();
+    }));
+
+    // Google Calendar (read-only, today's events)
+    let accessToken = null;
+    connectBtn.addEventListener("click", () => {
+      if (!window.google || GOOGLE_CLIENT_ID.startsWith("PASTE")) {
+        statusEl.textContent = "Add your Google Client ID in the code to connect.";
+        return;
+      }
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: "https://www.googleapis.com/auth/calendar.readonly",
+        callback: (resp) => {
+          if (resp.access_token) {
+            accessToken = resp.access_token;
+            connectBtn.textContent = "Calendar connected";
+            loadToday();
+          }
+        },
+      });
+      client.requestAccessToken();
+    });
+
+    async function loadToday() {
+      const start = new Date(); start.setHours(0, 0, 0, 0);
+      const end = new Date(start); end.setDate(end.getDate() + 1);
+      const url = "https://www.googleapis.com/calendar/v3/calendars/primary/events?" +
+        new URLSearchParams({
+          timeMin: start.toISOString(),
+          timeMax: end.toISOString(),
+          singleEvents: "true",
+          orderBy: "startTime",
+        });
+      const res = await fetch(url, { headers: { Authorization: "Bearer " + accessToken } });
+      const data = await res.json();
+      eventsEl.innerHTML = "";
+      const items = data.items || [];
+      emptyEl.hidden = items.length > 0;
+      items.forEach(ev => {
+        const li = document.createElement("li");
+        const title = document.createElement("span");
+        title.textContent = ev.summary || "Untitled";
+        const when = document.createElement("span");
+        const t = ev.start.dateTime ? new Date(ev.start.dateTime) : null;
+        when.textContent = t ? t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "All day";
+        li.append(title, when);
+        eventsEl.appendChild(li);
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
