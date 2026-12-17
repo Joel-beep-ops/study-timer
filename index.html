@@ -148,6 +148,8 @@
     <p class="empty" id="empty" hidden>No events today.</p>
   </section>
 
+  <audio id="silent" loop preload="auto"></audio>
+
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
     // SETUP: create an OAuth Web client in Google Cloud Console, add your site's
@@ -176,6 +178,38 @@
       timeEl.textContent = fmt(remaining);
       headEl.classList.toggle("running", !!timer);
       document.title = (timer ? fmt(remaining) + " · " : "") + "Study Timer";
+      syncMedia();
+    }
+
+    // Browser "Now Playing" controls: a silent looping track keeps the timer
+    // registered as playing, so the browser media panel shows it.
+    const silent = document.getElementById("silent");
+    function silentWavUrl() {
+      const rate = 8000, n = rate;
+      const buf = new ArrayBuffer(44 + n);
+      const v = new DataView(buf);
+      const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      str(0, "RIFF"); v.setUint32(4, 36 + n, true); str(8, "WAVE");
+      str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+      str(36, "data"); v.setUint32(40, n, true);
+      new Uint8Array(buf, 44).fill(128);
+      return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    }
+    function syncMedia() {
+      if (!("mediaSession" in navigator)) return;
+      if (timer) {
+        silent.play().catch(() => {});
+        navigator.mediaSession.playbackState = "playing";
+      } else {
+        silent.pause();
+        navigator.mediaSession.playbackState = "paused";
+      }
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: fmt(remaining) + " · Focus",
+        artist: "Study Timer",
+        album: "Study Timer",
+      });
     }
     function stop() { clearInterval(timer); timer = null; }
 
@@ -268,6 +302,13 @@
       });
     }
 
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.setActionHandler("play", () => { if (!timer) toggleBtn.click(); });
+      navigator.mediaSession.setActionHandler("pause", () => { if (timer) toggleBtn.click(); });
+      navigator.mediaSession.setActionHandler("stop", () => resetBtn.click());
+    }
+
+    silent.src = silentWavUrl();
     render();
   </script>
 </body>
