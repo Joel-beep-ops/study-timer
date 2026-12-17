@@ -1,24 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import Tutor from "./Tutor.jsx";
 import Tour from "./Tour.jsx";
+import Setup from "./Setup.jsx";
+import { LANGS, makeT } from "./i18n.js";
+import { PALETTES, FONTS, BUDDIES } from "./data.js";
 import { Button, Glass, SegmentedControl, Select, Slider, Switch, TabBar, Toolbar, ToolbarTitle } from "glisse";
 
-// ---------- Presets ----------
-const PALETTES = [
-  ["#ff5a1f", "#e8221a", "#0d3a3a", "#f2a84b"], // Ember sunset
-  ["#f25a57", "#3d7a5c", "#3b6e56", "#b9865f"], // Rose sage
-  ["#d8e39a", "#6fa87a", "#1f1420", "#0d5a52"], // Cream mint
-  ["#6fa87a", "#9fd6b0", "#1c1a2b", "#0f5a52"], // Mint dusk
-  ["#e0c93a", "#e8862a", "#6a0d1e", "#c97a1e"], // Maroon gold
-  ["#d4d84a", "#a89a12", "#1d7d5c", "#e0553a"], // Lime forest
-  ["#0b7a6b", "#0a4a6b", "#d98700", "#0b4d45"], // Amber teal
-  ["#2a6fb0", "#c9d86a", "#0a2a3a", "#5fb3c0"], // Ocean dusk
-  ["#f08a6a", "#f4c7d0", "#5c2a3a", "#c64b5b"], // Blush
-  ["#ff7a2a", "#0a7a6a", "#1b1410", "#ffb020"], // Teal ember
-];
-const FONTS = ["Silkscreen", "Doto", "Inter", "Archivo", "Roboto Flex", "Space Grotesk", "Playfair Display", "DM Serif Display", "Bebas Neue", "Anton", "Oswald", "Bungee", "Orbitron", "Righteous", "Pacifico", "Caveat", "Monoton"];
-
 const DEFAULTS = {
+  lang: "en", setupDone: false,
   palette: 0, speed: 0.6, grain: 0.55, digit: "#ffffff",
   presets: [15, 25, 45], selected: 1,
   showCal: true, showNotes: true, notes: "", buddy: "player-1", uiSize: null, breakMin: 5, useCal: false, calConnected: false, tutorLimit: 30, tutorContext: "",
@@ -27,8 +16,14 @@ const DEFAULTS = {
 };
 
 function loadSettings() {
-  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem("timer-settings-v3")) }; }
-  catch { return { ...DEFAULTS }; }
+  try {
+    const raw = localStorage.getItem("timer-settings-v3");
+    if (!raw) return { ...DEFAULTS };
+    const saved = JSON.parse(raw);
+    // People who used the app before the setup screen existed skip it
+    const migrate = saved.setupDone === undefined ? { setupDone: true } : {};
+    return { ...DEFAULTS, ...saved, ...migrate };
+  } catch { return { ...DEFAULTS }; }
 }
 function loadPhoto() {
   try { return localStorage.getItem("timer-photo"); } catch { return null; }
@@ -73,38 +68,22 @@ const gear = (
   </svg>
 );
 
-const PLAYER = { size: "288px 2304px", idle: { y: -288, n: 6, dur: "0.6s", iter: "infinite" }, sit: { y: -1152, n: 4, dur: "1s", iter: "infinite" }, eat: { y: -1728, n: 6, dur: "1s", iter: "1" } };
-const NEIGHBOR = { size: "288px 576px", idle: { y: -288, n: 6, dur: "0.6s", iter: "infinite" }, sit: { y: 0, n: 4, dur: "1s", iter: "infinite" }, eat: { y: -288, n: 6, dur: "0.6s", iter: "1" } };
-// 3D Kenney characters rendered to 8-frame sheets (96x144 frames), rows: idle, walk, sit (squat), eat (hop)
-const KENNEY = { size: "384px 288px", idle: { y: 0, n: 8, dur: "1.2s", iter: "infinite" }, sit: { y: -144, n: 8, dur: "1.2s", iter: "infinite" }, eat: { y: -216, n: 8, dur: "1s", iter: "1" } };
-const BUDDIES = [
-  { id: "player-1", label: "Player 1", src: "/buddy/player-1.png", ...PLAYER },
-  { id: "player-2", label: "Player 2", src: "/buddy/player-2.png", ...PLAYER },
-  { id: "barista", label: "Barista", src: "/buddy/neighbor-1.png", ...NEIGHBOR },
-  { id: "baker", label: "Baker", src: "/buddy/neighbor-2.png", ...NEIGHBOR },
-  { id: "adventurer", label: "Adventurer", src: "/buddy/kenney-adventurer.png", ...KENNEY },
-  { id: "cyborg", label: "Cyborg", src: "/buddy/kenney-cyborg.png", ...KENNEY },
-  { id: "human", label: "Human", src: "/buddy/kenney-human.png", ...KENNEY },
-  { id: "human-f", label: "Human F", src: "/buddy/kenney-human-f.png", ...KENNEY },
-];
 const STATS_KEY = "focuzzz-stats";
 const GCAL_KEY = "focuzzz-gcal";
 const ACCT_KEY = "focuzzz-account";
-function decodeJwt(t) {
-  const b = t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-  return JSON.parse(decodeURIComponent(atob(b).split("").map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")));
-}
 function loadStats() {
   try { const s = JSON.parse(localStorage.getItem(STATS_KEY)); if (s && s.days) return s; } catch {}
   return { total: 0, days: {} };
 }
-function fmtSpan(sec) {
-  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
-  return h ? `${h}h ${m}m` : `${m} min`;
-}
 
 export default function App() {
   const [S, setS] = useState(loadSettings);
+  const t = makeT(S.lang);
+  const lang = LANGS.find((l) => l.code === S.lang) || LANGS[0];
+  const fmtSpan = (sec) => {
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+    return h ? `${h}${t("unitH")} ${m}${t("unitMin")}` : `${m} ${t("unitMin")}`;
+  };
   const [photo, setPhoto] = useState(loadPhoto);
   const [eating, setEating] = useState(false);
   const [remaining, setRemaining] = useState(() => (loadSettings().presets[loadSettings().selected] || 25) * 60);
@@ -133,6 +112,9 @@ export default function App() {
   useEffect(() => {
     document.documentElement.style.setProperty("--ui-scale", String(uiScale));
   }, [uiScale]);
+  useEffect(() => {
+    document.documentElement.lang = lang.code;
+  }, [lang.code]);
   const fsActive = fsMode && view === "clock";
   const [stats, setStats] = useState(loadStats);
   const [now, setNow] = useState(() => Date.now());
@@ -166,27 +148,27 @@ export default function App() {
         body: JSON.stringify({ credential: resp.credential }),
       });
       const d = await r.json();
-      if (!r.ok) { setSyncMsg("Sign-in failed"); return; }
+      if (!r.ok) { setSyncMsg(t("signInFailed")); return; }
       const acc = { name: d.name, email: d.email, session: d.session, exp: d.expires };
       try { localStorage.setItem(ACCT_KEY, JSON.stringify(acc)); } catch {}
       setAccount(acc);
       pull(acc.session);
-    } catch { setSyncMsg("Sign-in failed"); }
+    } catch { setSyncMsg(t("signInFailed")); }
   }
   async function pull(token) {
     try {
       const r = await fetch("/api/sync", { headers: { authorization: "Bearer " + token } });
-      if (r.status === 401) { signOut(); setSyncMsg("Session ended. Sign in again."); return; }
+      if (r.status === 401) { signOut(); setSyncMsg(t("sessionEnded")); return; }
       const d = await r.json();
       if (d.data && d.data.settings) {
-        setS({ ...DEFAULTS, ...d.data.settings });
+        setS({ ...DEFAULTS, ...d.data.settings, setupDone: true });
         if (d.data.stats) setStats(d.data.stats);
-        setSyncMsg("Synced");
+        setSyncMsg(t("synced"));
         if (d.data.settings.calConnected) requestCalendar({ prompt: "" });
       } else {
         await push(token);
       }
-    } catch { setSyncMsg("Could not sync"); }
+    } catch { setSyncMsg(t("couldNotSync")); }
   }
   async function push(token) {
     try {
@@ -195,8 +177,8 @@ export default function App() {
         headers: { "content-type": "application/json", authorization: "Bearer " + token },
         body: JSON.stringify({ data: { settings: S, stats } }),
       });
-      setSyncMsg(r.ok ? "Synced" : "Could not sync");
-    } catch { setSyncMsg("Could not sync"); }
+      setSyncMsg(r.ok ? t("synced") : t("couldNotSync"));
+    } catch { setSyncMsg(t("couldNotSync")); }
   }
   function signOut() {
     const token = account && account.session;
@@ -209,11 +191,11 @@ export default function App() {
     const token = account && account.session;
     try {
       const r = await fetch("/api/sync", { method: "DELETE", headers: { authorization: "Bearer " + token } });
-      if (!r.ok) { setSyncMsg("Could not delete. Try again."); return; }
+      if (!r.ok) { setSyncMsg(t("couldNotDelete")); return; }
       setConfirmDelete(false);
       signOut();
       setSyncMsg("");
-    } catch { setSyncMsg("Could not delete. Try again."); }
+    } catch { setSyncMsg(t("couldNotDelete")); }
   }
   // First load: pull the saved account's data
   useEffect(() => {
@@ -227,7 +209,7 @@ export default function App() {
   }, [S, stats]);
   // Show the Google sign-in button while signed out
   useEffect(() => {
-    if (account) return undefined;
+    if (account || !S.setupDone) return undefined;
     let tries = 0;
     const iv = setInterval(() => {
       tries += 1;
@@ -240,7 +222,7 @@ export default function App() {
       }
     }, 250);
     return () => clearInterval(iv);
-  }, [account]);
+  }, [account, S.setupDone]);
 
   // Clock-only fullscreen
   useEffect(() => {
@@ -275,8 +257,8 @@ export default function App() {
       return undefined;
     }
     if (S.calConnected) {
-      const t = setTimeout(() => requestCalendar({ prompt: "" }), 1500);
-      return () => clearTimeout(t);
+      const tm = setTimeout(() => requestCalendar({ prompt: "" }), 1500);
+      return () => clearTimeout(tm);
     }
     return undefined;
   }, []);
@@ -291,9 +273,9 @@ export default function App() {
   // Keyboard: Space start/pause, R reset, F fullscreen (not while typing)
   useEffect(() => {
     const onKey = (e) => {
-      const t = e.target;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
-      if (e.metaKey || e.ctrlKey || e.altKey || view !== "clock") return;
+      const tg = e.target;
+      if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.isContentEditable)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || view !== "clock" || !S.setupDone) return;
       const k = e.key.toLowerCase();
       if (e.code === "Space") { e.preventDefault(); toggle(); }
       else if (k === "r") reset();
@@ -301,7 +283,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [view, running, remaining]);
+  }, [view, running, remaining, S.setupDone]);
 
   // Save settings
   useEffect(() => {
@@ -352,11 +334,11 @@ export default function App() {
   useEffect(() => {
     if (!running || remaining > 0) return;
     if (mode === "focus" && S.breakMin > 0) {
-      setMode("break"); setRemaining(S.breakMin * 60); setStatus("Break time."); notify("Break time", "Take a short break.");
+      setMode("break"); setRemaining(S.breakMin * 60); setStatus(t("statusBreak")); notify(t("nBreakT"), t("nBreakB"));
     } else if (mode === "break") {
-      setRunning(false); setMode("focus"); setRemaining(totalSec); setStatus("Break over. Ready for the next session."); notify("Break over", "Ready for the next session.");
+      setRunning(false); setMode("focus"); setRemaining(totalSec); setStatus(t("statusBreakOver")); notify(t("nOverT"), t("nOverB"));
     } else {
-      setRunning(false); setRemaining(totalSec); setStatus("Session complete."); notify("Session complete", "Well done. Time for a break.");
+      setRunning(false); setRemaining(totalSec); setStatus(t("statusComplete")); notify(t("nDoneT"), t("nDoneB"));
     }
   }, [remaining, running, mode]);
 
@@ -394,7 +376,7 @@ export default function App() {
   function toggle() {
     if (running) {
       setRunning(false);
-      setStatus("Paused");
+      setStatus(t("paused"));
     } else {
       if (remaining === 0) setRemaining(totalSec);
       setStatus("");
@@ -436,7 +418,7 @@ export default function App() {
     return true;
   }
   function connectCalendar() {
-    if (!requestCalendar({})) setStatus("Add your Google Client ID in the code to connect.");
+    if (!requestCalendar({})) setStatus(t("connectClientId"));
   }
   async function loadToday() {
     const start = new Date(); start.setHours(0, 0, 0, 0);
@@ -456,7 +438,7 @@ export default function App() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      if (reader.result.length > 4_000_000) { setStatus("That image is too large. Try one under 3 MB."); return; }
+      if (reader.result.length > 4_000_000) { setStatus(t("photoLarge")); return; }
       try { localStorage.setItem("timer-photo", reader.result); } catch {}
       setPhoto(reader.result);
     };
@@ -474,6 +456,14 @@ export default function App() {
     return next;
   });
 
+  // Setup is done (or skipped): apply the timer length and optionally start the tour
+  function finishSetup(showTour) {
+    setS((prev) => ({ ...prev, setupDone: true }));
+    setRemaining((S.presets[S.selected] || 25) * 60);
+    if (showTour) setTourOpen(true);
+    else closeTour();
+  }
+
   const frosted = S.clockStyle !== "solid";
   const glassVars = {
     "--lg-glass-depth": S.glassDepth,
@@ -488,6 +478,26 @@ export default function App() {
   const curLeft = cur ? Math.max(0, Math.floor((new Date(cur.end.dateTime) - now) / 1000)) : 0;
   const showCalTimer = S.useCal && events !== null;
   const today = stats.days[new Date(now).toDateString()] || 0;
+  const timeLabel = (r) => (r === totalSec || r === 0 ? t("start") : t("resume"));
+  // Tutor gets the reply language along with the saved memory
+  const tutorContext = `Reply in ${lang.tutor}.\n${S.tutorContext}`;
+
+  if (!S.setupDone) {
+    return (
+      <>
+        <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+          <defs>
+            <linearGradient id="focuzzz-grad" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stopColor="#1d4f6b" />
+              <stop offset="0.5" stopColor="#2e7a86" />
+              <stop offset="1" stopColor="#e8a33a" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <Setup S={S} update={update} t={t} BUDDIES={BUDDIES} PALETTES={PALETTES} onFinish={finishSetup} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -507,273 +517,279 @@ export default function App() {
 
       <header className="header">
         <Toolbar
-          aria-label="Study timer"
+          aria-label="Focuzzz"
           items={[
             <img src="/logo-mark.svg" alt="" width="26" height="26" className="app-logo" />,
-            <ToolbarTitle title="Focuzzz" subtitle={running ? fmt(remaining) : "Ready"} />,
+            <ToolbarTitle title="Focuzzz" subtitle={running ? fmt(remaining) : t("ready")} />,
           ]}
         />
       </header>
 
       <main className="app">
         {view === "clock" && (
-          <>
-            {fsActive && <button type="button" className="fs-exit" onClick={exitFs}>Exit</button>}
-        {(running || mode === "break") && (
-          <div className={running ? "label running" : "label"}><span className="dot" />{mode === "break" ? "Break" : "Focusing"}</div>
-        )}
+          <div className="view-enter">
+            {fsActive && <button type="button" className="fs-exit" onClick={exitFs}>{t("exit")}</button>}
+            {(running || mode === "break") && (
+              <div className={running ? "label running" : "label"}><span className="dot" />{mode === "break" ? t("breakLabel") : t("focusing")}</div>
+            )}
 
-        <button className="buddy" type="button" aria-label="Study buddy, tap to eat"
-          data-anim={buddyAnim}
-          style={{ backgroundImage: `url(${buddy.src})`, backgroundSize: buddy.size, "--y": `${ba.y}px`, "--n": ba.n, "--dur": ba.dur, animationIterationCount: ba.iter }}
-          onClick={() => setEating(true)} onAnimationEnd={() => setEating(false)} />
-        <div className="clock-wrap">
-          {showCalTimer ? (
-            <div className="time-cal">
-              {cur ? (<>{cur.summary || "Untitled"}<small>{fmtSpan(curLeft)} left</small></>) : "Nothing scheduled now"}
+            <button className="buddy" type="button" aria-label={t("buddyLabel")}
+              data-anim={buddyAnim}
+              style={{ backgroundImage: `url(${buddy.src})`, backgroundSize: buddy.size, "--y": `${ba.y}px`, "--n": ba.n, "--dur": ba.dur, animationIterationCount: ba.iter }}
+              onClick={() => setEating(true)} onAnimationEnd={() => setEating(false)} />
+            <div className="clock-wrap">
+              {showCalTimer ? (
+                <div className="time-cal">
+                  {cur ? (<>{cur.summary || t("untitled")}<small>{t("leftTime", { t: fmtSpan(curLeft) })}</small></>) : t("nothingNow")}
+                </div>
+              ) : (
+                <div className={frosted ? "time frosted" : "time"} aria-label={t("timeLeftAria", { t: fmt(remaining) })}>{fmt(remaining)}</div>
+              )}
             </div>
-          ) : (
-            <div className={frosted ? "time frosted" : "time"} aria-label={`Time left ${fmt(remaining)}`}>{fmt(remaining)}</div>
-          )}
-        </div>
 
-        <div className="status">{status}</div>
+            <div className="status">{status}</div>
 
-        <SegmentedControl
-          aria-label="Session length"
-          items={S.presets.map((m, i) => ({ value: String(i), label: `${m} min` }))}
-          value={String(S.selected)}
-          onValueChange={(v) => pickPreset(Number(v))}
-        />
+            <SegmentedControl
+              aria-label={t("sessionLength")}
+              items={S.presets.map((m, i) => ({ value: String(i), label: t("minLabel", { m }) }))}
+              value={String(S.selected)}
+              onValueChange={(v) => pickPreset(Number(v))}
+            />
 
-        <div className="controls">
-          <Button variant="filled" onClick={toggle}>{running ? "Pause" : remaining === totalSec || remaining === 0 ? "Start" : "Resume"}</Button>
-          <Button onClick={reset}>Reset</Button>
-          <Button onClick={enterFs}>Fullscreen</Button>
-        </div>
+            <div className="controls">
+              <Button variant="filled" onClick={toggle}>{running ? t("pause") : timeLabel(remaining)}</Button>
+              <Button onClick={reset}>{t("reset")}</Button>
+              <Button onClick={enterFs}>{t("fullscreen")}</Button>
+            </div>
 
             <div className="widgets">
-          {S.showCal && (
-            <Glass className="panel" variant={S.glassVariant} style={glassVars}>
-              <div className="label">Today</div>
-              {!calConnected && <div className="row"><Button onClick={connectCalendar}>{S.calConnected ? "Reconnect Google Calendar" : "Connect Google Calendar"}</Button></div>}
-              {events && (events.length ? (
-                <ul>
-                  {events.map((ev) => (
-                    <li key={ev.id} className={cur && cur.id === ev.id ? "now" : undefined}>
-                      <span>{ev.summary || "Untitled"}</span>
-                      <span>{ev.start.dateTime ? new Date(ev.start.dateTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "All day"}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="muted">No events today.</p>)}
-            </Glass>
-          )}
-
+              {S.showCal && (
+                <Glass className="panel" variant={S.glassVariant} style={glassVars}>
+                  <div className="label">{t("today")}</div>
+                  {!calConnected && <div className="row"><Button onClick={connectCalendar}>{S.calConnected ? t("reconnectCal") : t("connectCal")}</Button></div>}
+                  {events && (events.length ? (
+                    <ul>
+                      {events.map((ev) => (
+                        <li key={ev.id} className={cur && cur.id === ev.id ? "now" : undefined}>
+                          <span>{ev.summary || t("untitled")}</span>
+                          <span>{ev.start.dateTime ? new Date(ev.start.dateTime).toLocaleTimeString(lang.locale, { hour: "2-digit", minute: "2-digit" }) : t("allDay")}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="muted">{t("noEvents")}</p>)}
+                </Glass>
+              )}
             </div>
-          </>
+          </div>
         )}
         {view === "notes" && (
-          <div className="widgets">
-            <h2 className="page-title">Notes</h2>
-          {S.showNotes && (
-            <Glass className="panel" variant={S.glassVariant} style={glassVars}>
-              <div className="label">Notes</div>
-              <textarea
-                aria-label="Notes"
-                placeholder="Write anything you want to remember while you study…"
-                value={S.notes}
-                onChange={(e) => update({ notes: e.target.value })}
-              />
-            </Glass>
-          )}
+          <div className="widgets view-enter">
+            <h2 className="page-title">{t("navNotes")}</h2>
+            {S.showNotes && (
+              <Glass className="panel" variant={S.glassVariant} style={glassVars}>
+                <div className="label">{t("navNotes")}</div>
+                <textarea
+                  aria-label={t("navNotes")}
+                  placeholder={t("notesPh")}
+                  value={S.notes}
+                  onChange={(e) => update({ notes: e.target.value })}
+                />
+              </Glass>
+            )}
           </div>
         )}
         <div hidden={view !== "chat"}>
-          <h2 className="page-title">Chat</h2>
-          <Tutor open page onClose={() => setView("clock")} limit={S.tutorLimit} context={S.tutorContext} />
+          <h2 className="page-title">{t("navChat")}</h2>
+          <Tutor open page onClose={() => setView("clock")} limit={S.tutorLimit} context={tutorContext} t={t} />
         </div>
-      <section className="page" hidden={view !== "settings"} aria-label="Settings">
-        <h2 className="page-title">Settings</h2>
-        <div className="settings">
-          <div className="account-card">
-            {account ? (
-              <>
-                <div className="account-avatar" aria-hidden="true">{(account.name || "?").charAt(0).toUpperCase()}</div>
-                <h3>{account.name}</h3>
-                <p className="muted"><span className="sync-dot" />{syncMsg || "Synced across your devices"}</p>
-                <div className="row">
-                  <Button onClick={signOut}>Sign out</Button>
-                </div>
-                {!confirmDelete ? (
-                  <button type="button" className="danger-link" onClick={() => setConfirmDelete(true)}>Delete my synced data</button>
-                ) : (
-                  <div className="confirm-delete">
-                    <p>This removes your synced settings, notes and stats from our server and signs you out. Data on this device stays. This can't be undone.</p>
-                    <div className="row">
-                      <Button destructive onClick={deleteSyncedData}>Yes, delete</Button>
-                      <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
-                    </div>
+        <section className="page" hidden={view !== "settings"} aria-label={t("navSettings")}>
+          <h2 className="page-title">{t("navSettings")}</h2>
+          <div className="settings">
+            <div className="account-card">
+              {account ? (
+                <>
+                  <div className="account-avatar" aria-hidden="true">{(account.name || "?").charAt(0).toUpperCase()}</div>
+                  <h3>{account.name}</h3>
+                  <p className="muted"><span className="sync-dot" />{syncMsg || t("syncedAcross")}</p>
+                  <div className="row">
+                    <Button onClick={signOut}>{t("signOut")}</Button>
                   </div>
-                )}
-              </>
-            ) : (
-              <>
-                <div className="account-avatar" aria-hidden="true">F</div>
-                <h3>Sync everywhere</h3>
-                <p className="muted">Sign in to keep your notes, stats, settings and calendar on all your devices. You stay signed in for 30 days.</p>
-                <div ref={gsiRef} className="gsi-wrap" />
-              </>
-            )}
-          </div>
-          <div className="group">
-            <div className="group-title">BUDDY</div>
-            <div className="buddy-picker" role="radiogroup" aria-label="Buddy character">
-              {BUDDIES.map((b) => {
-                const on = S.buddy === b.id;
-                return (
-                  <button key={b.id} type="button" role="radio" aria-checked={on}
-                    className={"buddy-card" + (on ? " on" : "")}
-                    onClick={() => update({ buddy: b.id })}>
-                    <span className="buddy-preview" style={{ backgroundImage: `url(${b.src})`, backgroundSize: b.size, "--y": `${b.idle.y}px`, "--n": b.idle.n, "--dur": b.idle.dur }} />
-                    <span className="buddy-name">{b.label}</span>
-                  </button>
-                );
-              })}
+                  {!confirmDelete ? (
+                    <button type="button" className="danger-link" onClick={() => setConfirmDelete(true)}>{t("deleteData")}</button>
+                  ) : (
+                    <div className="confirm-delete">
+                      <p>{t("deleteText")}</p>
+                      <div className="row">
+                        <Button destructive onClick={deleteSyncedData}>{t("yesDelete")}</Button>
+                        <Button onClick={() => setConfirmDelete(false)}>{t("cancel")}</Button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="account-avatar" aria-hidden="true">F</div>
+                  <h3>{t("syncTitle")}</h3>
+                  <p className="muted">{t("syncText")}</p>
+                  <div ref={gsiRef} className="gsi-wrap" />
+                </>
+              )}
             </div>
-          </div>
-          <div className="group">
-            <div className="group-title">TEXT AND ELEMENT SIZE</div>
-            <label className="field">Size<Slider aria-label="Size" min={0.8} max={1.3} step={0.05} value={uiScale} onValueChange={(v) => update({ uiSize: v })} style={{ width: 200 }} /></label>
-            <p className="muted">{Math.round(uiScale * 100)}%</p>
-          </div>
-          <div className="group">
-            <div className="group-title">HELP</div>
-            <div className="row"><Button onClick={() => setTourOpen(true)}>Replay the tour</Button><Button onClick={() => { if ("Notification" in window) Notification.requestPermission(); }}>Allow notifications</Button></div>
-            <p className="muted">Shortcuts on the Clock page: Space starts or pauses, R resets, F goes fullscreen.</p>
-          </div>
-          <div className="group">
-            <div className="group-title">STATS</div>
-            <p className="stats-line">Studied {fmtSpan(today)} today · {fmtSpan(stats.total)} total</p>
-          </div>
-          <div className="group">
-            <div className="group-title">STUDY</div>
-            <label className="field">Use calendar instead of timer<Switch aria-label="Use calendar instead of timer" checked={S.useCal} onCheckedChange={(v) => update({ useCal: v })} /></label>
-            {!calConnected && <p className="muted">Connect Google Calendar on the main screen first.</p>}
-            <label className="field">Break length (min)<input type="number" min="0" max="60" value={S.breakMin} onChange={(e) => update({ breakMin: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })} /></label>
-            <label className="field">Tutor messages per day<input type="number" min="1" max="500" value={S.tutorLimit} onChange={(e) => update({ tutorLimit: Math.max(1, Math.min(500, Number(e.target.value) || 1)) })} /></label>
-            <label className="field tutor-memory">Tutor memory (always kept in mind)<textarea aria-label="Tutor memory" value={S.tutorContext} onChange={(e) => update({ tutorContext: e.target.value.slice(0, 1500) })} placeholder="e.g. I study biology for an exam on cells. Explain with simple examples." /></label>
-          </div>
-          <section className="group">
-            <div className="group-title">BACKGROUND</div>
-            <div className="palette" role="group" aria-label="Background color">
-              {PALETTES.map((p, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  className="swatch"
-                  aria-label={`Color preset ${i + 1}`}
-                  aria-pressed={S.palette === i}
-                  style={{ background: `linear-gradient(135deg, ${p[1]}, ${p[2]})` }}
-                  onClick={() => update({ palette: i })}
-                />
-              ))}
+            <div className="group">
+              <div className="group-title">{t("grpLang")}</div>
+              <Select aria-label={t("grpLang")} items={LANGS.map((l) => ({ value: l.code, label: l.name }))} value={S.lang} onValueChange={(v) => update({ lang: v })} />
             </div>
-            <label className="field">Background photo<input type="file" accept="image/*" onChange={onPhoto} /></label>
-            <div className="row"><Button onClick={removePhoto}>Remove photo</Button><Button onClick={() => resetKeys(["palette", "speed", "grain"])}>Reset background</Button></div>
-          </section>
+            <div className="group">
+              <div className="group-title">{t("grpBuddy")}</div>
+              <div className="buddy-picker" role="radiogroup" aria-label={t("buddyLabel")}>
+                {BUDDIES.map((b) => {
+                  const on = S.buddy === b.id;
+                  return (
+                    <button key={b.id} type="button" role="radio" aria-checked={on}
+                      className={"buddy-card" + (on ? " on" : "")}
+                      onClick={() => update({ buddy: b.id })}>
+                      <span className="buddy-preview" style={{ backgroundImage: `url(${b.src})`, backgroundSize: b.size, "--y": `${b.idle.y}px`, "--n": b.idle.n, "--dur": b.idle.dur }} />
+                      <span className="buddy-name">{b.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="group">
+              <div className="group-title">{t("grpSize")}</div>
+              <label className="field">{t("sizeLabel")}<Slider aria-label={t("sizeLabel")} min={0.8} max={1.3} step={0.05} value={uiScale} onValueChange={(v) => update({ uiSize: v })} style={{ width: 200 }} /></label>
+              <p className="muted">{Math.round(uiScale * 100)}%</p>
+            </div>
+            <div className="group">
+              <div className="group-title">{t("grpHelp")}</div>
+              <div className="row">
+                <Button onClick={() => setTourOpen(true)}>{t("replayTour")}</Button>
+                <Button onClick={() => { if ("Notification" in window) Notification.requestPermission(); }}>{t("allowNotif")}</Button>
+                <Button onClick={() => update({ setupDone: false })}>{t("runSetup")}</Button>
+              </div>
+              <p className="muted">{t("shortcuts")}</p>
+            </div>
+            <div className="group">
+              <div className="group-title">{t("grpStats")}</div>
+              <p className="stats-line">{t("statsLine", { today: fmtSpan(today), total: fmtSpan(stats.total) })}</p>
+            </div>
+            <div className="group">
+              <div className="group-title">{t("grpStudy")}</div>
+              <label className="field">{t("useCal")}<Switch aria-label={t("useCal")} checked={S.useCal} onCheckedChange={(v) => update({ useCal: v })} /></label>
+              {!calConnected && <p className="muted">{t("connectFirst")}</p>}
+              <label className="field">{t("breakLen")}<input type="number" min="0" max="60" value={S.breakMin} onChange={(e) => update({ breakMin: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })} /></label>
+              <label className="field">{t("tutorPerDay")}<input type="number" min="1" max="500" value={S.tutorLimit} onChange={(e) => update({ tutorLimit: Math.max(1, Math.min(500, Number(e.target.value) || 1)) })} /></label>
+              <label className="field tutor-memory">{t("tutorMemory")}<textarea aria-label={t("tutorMemory")} value={S.tutorContext} onChange={(e) => update({ tutorContext: e.target.value.slice(0, 1500) })} placeholder={t("tutorMemoryPh")} /></label>
+            </div>
+            <section className="group">
+              <div className="group-title">{t("grpBg")}</div>
+              <div className="palette" role="group" aria-label={t("bgColor")}>
+                {PALETTES.map((p, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className="swatch"
+                    aria-label={t("colorPreset", { i: i + 1 })}
+                    aria-pressed={S.palette === i}
+                    style={{ background: `linear-gradient(135deg, ${p[1]}, ${p[2]})` }}
+                    onClick={() => update({ palette: i })}
+                  />
+                ))}
+              </div>
+              <label className="field">{t("bgPhoto")}<input type="file" accept="image/*" onChange={onPhoto} /></label>
+              <div className="row"><Button onClick={removePhoto}>{t("removePhoto")}</Button><Button onClick={() => resetKeys(["palette", "speed", "grain"])}>{t("resetBg")}</Button></div>
+            </section>
 
-
-          <section className="group">
-            <div className="group-title">CLOCK</div>
-            <label className="field">Font
-              <Select aria-label="Font" items={FONTS.map((f) => ({ value: f, label: f }))} value={S.clockFont} onValueChange={(v) => update({ clockFont: v })} />
-            </label>
-            <label className="field">Style
-              <SegmentedControl aria-label="Clock style" items={[{ value: "glass", label: "Frosted" }, { value: "solid", label: "Solid" }]} value={S.clockStyle} onValueChange={(v) => update({ clockStyle: v })} />
-            </label>
-            <label className="field">Digit color<input type="color" value={S.digit} onChange={(e) => update({ digit: e.target.value })} /></label>
-            <label className="field">Width
-              <Slider aria-label="Clock width" min={0.6} max={1.6} step={0.05} value={S.clockWidth} onValueChange={(v) => update({ clockWidth: v })} style={{ width: 200 }} />
-            </label>
-            <div className="row"><Button onClick={() => resetKeys(["clockFont", "clockWeight", "clockWidth", "clockStyle", "digit"])}>Reset clock</Button></div>
-          </section>
-
-          <section className="group">
-            <div className="group-title">TIMER</div>
-            {[0, 1, 2].map((i) => (
-              <label className="field" key={i}>Preset {i + 1} (minutes)
-                <input type="number" min={1} max={240} value={S.presets[i]}
-                  onChange={(e) => {
-                    const presets = [...S.presets];
-                    presets[i] = Math.min(240, Math.max(1, Math.round(Number(e.target.value)) || 1));
-                    update({ presets });
-                    if (S.selected === i && !running) setRemaining(presets[i] * 60);
-                  }} />
+            <section className="group">
+              <div className="group-title">{t("grpClock")}</div>
+              <label className="field">{t("font")}
+                <Select aria-label={t("font")} items={FONTS.map((f) => ({ value: f, label: f }))} value={S.clockFont} onValueChange={(v) => update({ clockFont: v })} />
               </label>
-            ))}
-            <div className="row"><Button onClick={() => resetKeys(["presets", "selected"])}>Reset timer presets</Button></div>
-          </section>
+              <label className="field">{t("style")}
+                <SegmentedControl aria-label={t("clockStyle")} items={[{ value: "glass", label: t("frosted") }, { value: "solid", label: t("solid") }]} value={S.clockStyle} onValueChange={(v) => update({ clockStyle: v })} />
+              </label>
+              <label className="field">{t("digitColor")}<input type="color" value={S.digit} onChange={(e) => update({ digit: e.target.value })} /></label>
+              <label className="field">{t("width")}
+                <Slider aria-label={t("width")} min={0.6} max={1.6} step={0.05} value={S.clockWidth} onValueChange={(v) => update({ clockWidth: v })} style={{ width: 200 }} />
+              </label>
+              <div className="row"><Button onClick={() => resetKeys(["clockFont", "clockWeight", "clockWidth", "clockStyle", "digit"])}>{t("resetClock")}</Button></div>
+            </section>
 
-          <section className="group">
-            <div className="group-title">WIDGETS</div>
-            <label className="field">Show calendar<Switch aria-label="Show calendar" checked={S.showCal} onCheckedChange={(v) => update({ showCal: v })} /></label>
-            <label className="field">Show notes<Switch aria-label="Show notes" checked={S.showNotes} onCheckedChange={(v) => update({ showNotes: v })} /></label>
-            <div className="row"><Button onClick={() => resetKeys(["showCal", "showNotes"])}>Reset widgets</Button></div>
-          </section>
+            <section className="group">
+              <div className="group-title">{t("grpTimer")}</div>
+              {[0, 1, 2].map((i) => (
+                <label className="field" key={i}>{t("presetN", { i: i + 1 })}
+                  <input type="number" min={1} max={240} value={S.presets[i]}
+                    onChange={(e) => {
+                      const presets = [...S.presets];
+                      presets[i] = Math.min(240, Math.max(1, Math.round(Number(e.target.value)) || 1));
+                      update({ presets });
+                      if (S.selected === i && !running) setRemaining(presets[i] * 60);
+                    }} />
+                </label>
+              ))}
+              <div className="row"><Button onClick={() => resetKeys(["presets", "selected"])}>{t("resetPresets")}</Button></div>
+            </section>
 
-          <section className="group">
-            <div className="group-title">GLASS</div>
-            <label className="field">Glass style
-              <SegmentedControl aria-label="Glass style" items={[{ value: "regular", label: "Frosted" }, { value: "clear", label: "Clear" }]} value={S.glassVariant} onValueChange={(v) => update({ glassVariant: v })} />
-            </label>
-            <label className="field">Refraction
-              <Slider aria-label="Refraction" min={0} max={1} step={0.05} value={S.glassDepth} onValueChange={(v) => update({ glassDepth: v })} style={{ width: 200 }} />
-            </label>
-            <label className="field">Frost
-              <Slider aria-label="Frost" min={0} max={40} step={1} value={S.glassBlur} onValueChange={(v) => update({ glassBlur: v })} style={{ width: 200 }} />
-            </label>
-            <label className="field">Tint<input type="color" value={S.glassTint} onChange={(e) => update({ glassTint: e.target.value })} /></label>
-            <div className="row"><Button onClick={() => resetKeys(["glassVariant", "glassTint", "glassDepth", "glassBlur"])}>Reset glass</Button></div>
-          </section>
+            <section className="group">
+              <div className="group-title">{t("grpWidgets")}</div>
+              <label className="field">{t("showCal")}<Switch aria-label={t("showCal")} checked={S.showCal} onCheckedChange={(v) => update({ showCal: v })} /></label>
+              <label className="field">{t("showNotes")}<Switch aria-label={t("showNotes")} checked={S.showNotes} onCheckedChange={(v) => update({ showNotes: v })} /></label>
+              <div className="row"><Button onClick={() => resetKeys(["showCal", "showNotes"])}>{t("resetWidgets")}</Button></div>
+            </section>
 
-          <section className="group">
-            <div className="group-title">MOTION</div>
-            <label className="field">Motion speed
-              <Slider aria-label="Motion speed" min={0.25} max={3} step={0.25} value={S.speed} onValueChange={(v) => update({ speed: v })} style={{ width: 200 }} />
-            </label>
-            <label className="field">Grain
-              <Slider aria-label="Grain" min={0} max={1} step={0.05} value={S.grain} onValueChange={(v) => update({ grain: v })} style={{ width: 200 }} />
-            </label>
-          </section>
+            <section className="group">
+              <div className="group-title">{t("grpGlass")}</div>
+              <label className="field">{t("glassStyle")}
+                <SegmentedControl aria-label={t("glassStyle")} items={[{ value: "regular", label: t("frosted") }, { value: "clear", label: t("clear") }]} value={S.glassVariant} onValueChange={(v) => update({ glassVariant: v })} />
+              </label>
+              <label className="field">{t("refraction")}
+                <Slider aria-label={t("refraction")} min={0} max={1} step={0.05} value={S.glassDepth} onValueChange={(v) => update({ glassDepth: v })} style={{ width: 200 }} />
+              </label>
+              <label className="field">{t("frost")}
+                <Slider aria-label={t("frost")} min={0} max={40} step={1} value={S.glassBlur} onValueChange={(v) => update({ glassBlur: v })} style={{ width: 200 }} />
+              </label>
+              <label className="field">{t("tint")}<input type="color" value={S.glassTint} onChange={(e) => update({ glassTint: e.target.value })} /></label>
+              <div className="row"><Button onClick={() => resetKeys(["glassVariant", "glassTint", "glassDepth", "glassBlur"])}>{t("resetGlass")}</Button></div>
+            </section>
 
-          <div className="row"><Button variant="filled" onClick={() => setView("clock")}>Done</Button><Button destructive onClick={() => { setS({ ...DEFAULTS }); setRemaining(DEFAULTS.presets[DEFAULTS.selected] * 60); setRunning(false); }}>Reset all settings</Button></div>
-        </div>
-      </section>
-      <footer className="app-footer">
-        <a className="coffee-link" href="/buymeacoffee/">Buy me a coffee</a>
-        <p>© 2026 Joel Aragão. All rights reserved.</p>
-        <p>Developed by Joel Aragão · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
-      </footer>
-      {!cookieOk && (
-        <div className="cookie-bar" role="region" aria-label="Cookie notice">
-          <p>This site uses your browser's storage to save your settings and notes. Google sign-in and calendar use cookies set by Google. <a href="/privacy/">Learn more</a></p>
-          <button type="button" onClick={acceptCookies}>OK</button>
-        </div>
-      )}
-      <TabBar
-        className="bottom-nav"
-        aria-label="Main navigation"
-        value={view}
-        onValueChange={(v) => setView(v)}
-        items={[
-          { value: "clock", label: "Clock", icon: timerIcon },
-          { value: "notes", label: "Notes", icon: notesIcon },
-          { value: "chat", label: "Chat", icon: tutorIcon },
-          { value: "settings", label: "Settings", icon: gear },
-        ]}
-      />
-      <Tour open={tourOpen} onClose={closeTour} onGo={setView} />
+            <section className="group">
+              <div className="group-title">{t("grpMotion")}</div>
+              <label className="field">{t("motionSpeed")}
+                <Slider aria-label={t("motionSpeed")} min={0.25} max={3} step={0.25} value={S.speed} onValueChange={(v) => update({ speed: v })} style={{ width: 200 }} />
+              </label>
+              <label className="field">{t("grain")}
+                <Slider aria-label={t("grain")} min={0} max={1} step={0.05} value={S.grain} onValueChange={(v) => update({ grain: v })} style={{ width: 200 }} />
+              </label>
+            </section>
+
+            <div className="row"><Button variant="filled" onClick={() => setView("clock")}>{t("done")}</Button><Button destructive onClick={() => { setS({ ...DEFAULTS, lang: S.lang, setupDone: true }); setRemaining(DEFAULTS.presets[DEFAULTS.selected] * 60); setRunning(false); }}>{t("resetAll")}</Button></div>
+          </div>
+        </section>
+        <footer className="app-footer">
+          <a className="coffee-link" href="/buymeacoffee/">{t("coffee")}</a>
+          <p>{t("rights")}</p>
+          <p>{t("devBy")} · <a href="/privacy/">{t("privacy")}</a> · <a href="/terms/">{t("terms")}</a></p>
+        </footer>
+        {!cookieOk && (
+          <div className="cookie-bar" role="region" aria-label="Cookie notice">
+            <p>{t("cookieText")} <a href="/privacy/">{t("learnMore")}</a></p>
+            <button type="button" onClick={acceptCookies}>{t("ok")}</button>
+          </div>
+        )}
+        <TabBar
+          className="bottom-nav"
+          aria-label={t("navSettings")}
+          value={view}
+          onValueChange={(v) => setView(v)}
+          items={[
+            { value: "clock", label: t("navClock"), icon: timerIcon },
+            { value: "notes", label: t("navNotes"), icon: notesIcon },
+            { value: "chat", label: t("navChat"), icon: tutorIcon },
+            { value: "settings", label: t("navSettings"), icon: gear },
+          ]}
+        />
+        <Tour open={tourOpen} onClose={closeTour} onGo={setView} t={t} />
       </main>
     </>
   );
