@@ -58,7 +58,7 @@ body {
   padding: 88px 16px 48px;
   width: 100%;
 }
-.header { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: center; padding: 14px 20px; }
+.header { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: center; padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 14px; }
 .label { font-size: 15px; font-weight: 600; color: rgba(255,255,255,0.62); display: flex; align-items: center; gap: 10px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.3); }
 .running .dot { background: #ff453a; box-shadow: 0 0 14px #ff453a; }
@@ -231,20 +231,12 @@ body {
   .settings { gap: 30px; }
 }
 
-/* Bottom tab bar (phone only) */
-.bottom-nav { display: none; }
-@media (max-width: 520px) {
-  .bottom-nav {
-    display: flex; position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 15;
-    width: min(360px, calc(100vw - 32px));
-  }
-  .app { padding-bottom: 120px; }
+/* Bottom tab bar: one rule, lifted above the phone's system buttons on every screen */
+.bottom-nav {
+  display: flex; position: fixed; left: 50%; transform: translateX(-50%); z-index: 15;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+  width: min(300px, calc(100vw - 48px)); height: 58px; border-radius: 29px;
 }
-
-/* Four pages: bottom tab bar on every screen, chat as a page */
-.bottom-nav { display: flex !important; position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 15; width: min(420px, calc(100vw - 32px)); }
-.app { padding-bottom: 120px; }
 .tutor-drawer.page { position: relative; top: auto; right: auto; bottom: auto; width: 100%; max-width: 560px; height: min(70vh, 640px); min-height: 420px; transform: none; padding: 20px; border: 1px solid rgba(255,255,255,0.14); border-radius: 28px; background: rgba(255,255,255,0.08); }
 
 /* Pages */
@@ -284,9 +276,14 @@ html { overflow-x: hidden; }
 }
 
 /* Smaller bottom bar */
-.bottom-nav { width: min(300px, calc(100vw - 64px)); height: 58px; border-radius: 29px; }
 .bottom-nav svg { width: 20px; height: 20px; }
-.bottom-nav .lg-tab-label { font-size: 11px; }
+
+/* Header and tab bar: light text on the dark app, whatever the system theme */
+.header, .header * { color: #fff !important; }
+.header [class*="subtitle"] { color: rgba(255,255,255,0.72) !important; }
+.bottom-nav { background: rgba(8,28,36,0.5) !important; backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); }
+.bottom-nav .lg-tab-label { color: #fff !important; }
+.bottom-nav [aria-selected="true"] .lg-tab-label, .bottom-nav [aria-selected="true"] svg { color: #8ec5ff !important; }
 
 /* Clock-only fullscreen */
 body.clock-fs .header, body.clock-fs .bottom-nav, body.clock-fs .tutor-drawer { display: none !important; }
@@ -337,7 +334,7 @@ main.app { zoom: var(--ui-scale, 1); }
 @media (prefers-reduced-motion: reduce) { .tour-card { animation: none; } }
 
 /* Discreet support link at the bottom */
-.coffee-link { display: block; text-align: center; margin-top: 8px; font-size: 13px; color: #fff; opacity: 0.55; text-decoration: none; }
+.coffee-link { display: block; text-align: center; margin-top: 8px; font-size: 13px; color: #fff; opacity: 0.85; text-decoration: none; }
 .coffee-link:hover { opacity: 0.9; text-decoration: underline; }
 
 /* Footer, cookie notice */
