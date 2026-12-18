@@ -128,17 +128,6 @@ export default function App() {
     setTourOpen(false);
     try { localStorage.setItem("focuzzz-tour-done", "1"); } catch {}
   }
-  const [wide, setWide] = useState(() => window.matchMedia("(min-width: 521px)").matches);
-  const uiScale = S.uiSize ?? (wide ? 0.8 : 1);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 521px)");
-    const onChange = () => setWide(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  useEffect(() => {
-    document.documentElement.style.setProperty("--ui-scale", String(uiScale));
-  }, [uiScale]);
   useEffect(() => {
     document.documentElement.lang = lang.code;
   }, [lang.code]);
@@ -672,11 +661,6 @@ export default function App() {
                   );
                 })}
               </div>
-            </div>
-            <div className="group">
-              <div className="group-title">{t("grpSize")}</div>
-              <label className="field">{t("sizeLabel")}<Slider aria-label={t("sizeLabel")} min={0.8} max={1.3} step={0.05} value={uiScale} onValueChange={(v) => update({ uiSize: v })} style={{ width: 200 }} /></label>
-              <p className="muted">{Math.round(uiScale * 100)}%</p>
             </div>
             <div className="group">
               <div className="group-title">{t("grpHelp")}</div>

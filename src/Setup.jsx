@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, Glass, Slider, Switch } from "glisse";
 import { LANGS, HELLOS } from "./i18n.js";
 
-const STEPS = ["lang", "account", "buddy", "look", "size", "timer", "tutor", "notif", "cal", "done"];
+const STEPS = ["lang", "account", "buddy", "look", "timer", "tutor", "notif", "cal", "done"];
 
 // First-run setup, in the same look as the app: gradient background, glass panels, glisse controls.
 export default function Setup({ S, update, t, BUDDIES, PALETTES, account, gsiRef, onAccount, onFinish }) {
@@ -125,15 +125,6 @@ export default function Setup({ S, update, t, BUDDIES, PALETTES, account, gsiRef
             </>
           )}
 
-          {step === "size" && (
-            <>
-              <h2 className="setup-title">{t("sSizeT")}</h2>
-              <p className="setup-sub">{t("sSizeX")}</p>
-              <label className="field">{t("sizeLabel")}
-                <Slider aria-label={t("sizeLabel")} min={0.8} max={1.3} step={0.05} value={S.uiSize ?? 1} onValueChange={(v) => update({ uiSize: v })} style={{ width: 220 }} />
-              </label>
-            </>
-          )}
 
           {step === "timer" && (
             <>
