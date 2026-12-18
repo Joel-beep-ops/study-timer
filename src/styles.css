@@ -159,7 +159,7 @@ body {
   .time { line-height: 0.9; }
   .label { margin: 0; }
   .status { min-height: 0; }
-  .time { font-size: clamp(56px, 15vw, 120px); }
+  .time { font-size: clamp(56px, 22vw, 120px); }
   .clock-wrap { padding: 0; }
   .buddy { margin: 0 auto; }
   .widgets { max-width: 100%; }
@@ -294,10 +294,6 @@ body.clock-fs .time { font-size: min(30vw, 40vh); }
 body.clock-fs .time-cal { font-size: min(9vw, 12vh); }
 .fs-exit { position: fixed; top: max(16px, env(safe-area-inset-top, 0px)); right: 16px; z-index: 30; padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.25); color: #fff; font: inherit; cursor: pointer; }
 
-/* One fixed size per device type: phones at 100%, laptops and desktops at 80% */
-@media (min-width: 521px) {
-  main.app { zoom: 0.8; }
-}
 
 /* Buddy tour */
 .tour { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; padding: 16px; background: rgba(0,0,0,0.25); }
@@ -450,12 +446,13 @@ html { scroll-behavior: smooth; }
 
 /* ---------- Layout that holds at every text size ---------- */
 main.app > * { max-width: 100%; min-width: 0; }
+main.app > .view-enter { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+/* Start, Reset and Fullscreen: one fixed row, equal width, same place on every screen */
 .controls {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
-  gap: 12px; width: min(420px, 100%); margin-inline: auto; justify-items: stretch;
+  display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: stretch;
+  gap: 12px; width: 100%; max-width: 440px; align-self: stretch; margin-inline: auto;
 }
-.controls > * { width: 100%; min-width: 0; }
-.controls > *:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: min(200px, 100%); }
+.controls > * { flex: 1 1 0; width: auto; min-width: 0; }
 .controls .glisse-button, .controls button { white-space: nowrap; }
 .controls button { overflow: hidden; text-overflow: ellipsis; }
 .settings { max-width: 640px; margin-inline: auto; width: 100%; }
