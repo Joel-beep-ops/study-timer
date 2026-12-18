@@ -475,5 +475,8 @@ main.app > * { max-width: 100%; min-width: 0; }
 .field { min-height: 44px; }
 .buddy-card, .lang-item { min-height: 44px; }
 .widgets button, .controls button { min-height: 44px; }
-[role="radio"]:not(.buddy-card):not(.lang-item), [role="switch"] { min-height: 40px; }
+[role="switch"] { min-height: 40px; }
 [role="switch"] { padding-block: 7px; box-sizing: content-box; }
+
+/* Chat page: fits between the heading and the tab bar on every size */
+.tutor-drawer.page { height: clamp(360px, calc(100dvh - 300px), 640px); min-height: 360px; margin-bottom: 120px; }
