@@ -281,17 +281,35 @@ html { overflow-x: hidden; }
 /* Header and tab bar: light text on the dark app, whatever the system theme */
 .header, .header * { color: #fff !important; }
 .header [class*="subtitle"] { color: rgba(255,255,255,0.72) !important; }
-.bottom-nav { background: rgba(8,28,36,0.8) !important; backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); }
 .bottom-nav .lg-tab-label { color: #fff !important; }
 .bottom-nav [aria-selected="true"] .lg-tab-label, .bottom-nav [aria-selected="true"] svg { color: #8ec5ff !important; }
 
 /* Clock-only fullscreen */
 body.clock-fs .header, body.clock-fs .bottom-nav, body.clock-fs .tutor-drawer { display: none !important; }
 body.clock-fs .app { justify-content: center; min-height: 100vh; padding: 24px; }
-body.clock-fs .app > :not(.clock-wrap):not(.fs-exit) { display: none !important; }
+/* Fullscreen clock: the clock on top, notes beneath it with generous spacing */
+body.clock-fs .app > :not(.view-enter):not(.fs-exit) { display: none !important; }
+body.clock-fs .view-enter > :not(.clock-wrap):not(.fs-exit):not(.fs-notes) { display: none !important; }
+body.clock-fs .view-enter { gap: 44px; width: 100%; }
 body.clock-fs .clock-wrap { padding: 0; width: 100%; }
-body.clock-fs .time { font-size: min(30vw, 40vh); }
+body.clock-fs .time { font-size: min(26vw, 30vh); }
 body.clock-fs .time-cal { font-size: min(9vw, 12vh); }
+body.clock-fs .fs-notes { width: min(720px, 100%); margin-inline: auto; }
+body.clock-fs .fs-notes textarea { min-height: 26vh; }
+/* Phones that cannot lock to landscape: turn the clock sideways ourselves */
+@media (orientation: portrait) and (max-width: 520px) {
+  body.clock-fs .app { position: fixed; left: 50%; top: 50%; width: 100vh; height: 100vw; min-height: 0; padding: 20px; overflow: hidden; transform: translate(-50%, -50%) rotate(90deg); }
+  body.clock-fs .view-enter { gap: 24px; }
+  body.clock-fs .time { font-size: 22vw; }
+  body.clock-fs .fs-notes textarea { min-height: 150px; }
+}
+/* Phone turned to landscape: keep the clock and notes inside the short screen */
+@media (orientation: landscape) and (max-height: 520px) {
+  body.clock-fs .app { padding: 16px 24px; }
+  body.clock-fs .view-enter { gap: 20px; }
+  body.clock-fs .time { font-size: min(26vw, 34vh); }
+  body.clock-fs .fs-notes textarea { min-height: 90px; }
+}
 .fs-exit { position: fixed; top: max(16px, env(safe-area-inset-top, 0px)); right: 16px; z-index: 30; padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.25); color: #fff; font: inherit; cursor: pointer; }
 
 

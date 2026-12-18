@@ -254,10 +254,14 @@ export default function App() {
   }, [fsActive]);
   function enterFs() {
     setFsMode(true);
-    document.documentElement.requestFullscreen?.().catch(() => {});
+    // Full screen, then turn to landscape where the phone allows it
+    document.documentElement.requestFullscreen?.()
+      .then(() => screen.orientation?.lock?.("landscape"))
+      .catch(() => {});
   }
   function exitFs() {
     setFsMode(false);
+    try { screen.orientation?.unlock?.(); } catch {}
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   }
 
@@ -587,6 +591,17 @@ export default function App() {
                 </Glass>
               )}
             </div>
+            {fsActive && S.showNotes && (
+              <Glass className="panel fs-notes" variant={S.glassVariant} style={glassVars}>
+                <div className="label">{t("navNotes")}</div>
+                <textarea
+                  aria-label={t("navNotes")}
+                  placeholder={t("notesPh")}
+                  value={S.notes}
+                  onChange={(e) => update({ notes: e.target.value })}
+                />
+              </Glass>
+            )}
           </div>
         )}
         {view === "notes" && (
