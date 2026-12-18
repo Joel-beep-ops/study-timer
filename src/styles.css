@@ -465,3 +465,15 @@ main.app > * { max-width: 100%; min-width: 0; }
 .lang-list, .palette { min-width: 0; }
 .field { flex-wrap: wrap; min-width: 0; }
 .field > input, .field > textarea, .field > .glisse-slider, .field > [data-slot] { max-width: 100%; }
+
+/* ---------- Readable text and comfortable tap targets ---------- */
+.bottom-nav .lg-tab-label, .bottom-nav [class*="label"] { font-size: 12px; }
+.header .subtitle, .header [class*="subtitle"] { font-size: 12px; }
+.app-footer a, .coffee-link, .app-footer p a { display: inline-block; padding: 10px 8px; min-height: 36px; line-height: 1.2; }
+.app-footer p { font-size: 13px; margin: 4px 0; }
+.tutor-drawer button[aria-label], .tutor-drawer .close, button[aria-label^="Close"] { min-width: 40px; min-height: 40px; }
+.field { min-height: 44px; }
+.buddy-card, .lang-item { min-height: 44px; }
+.widgets button, .controls button { min-height: 44px; }
+[role="radio"]:not(.buddy-card):not(.lang-item), [role="switch"] { min-height: 40px; }
+[role="switch"] { padding-block: 7px; box-sizing: content-box; }
