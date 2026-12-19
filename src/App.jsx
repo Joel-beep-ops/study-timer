@@ -797,6 +797,7 @@ export default function App() {
           <a className="coffee-link" href="/buymeacoffee/">{t("coffee")}</a>
           <p>{t("rights")}</p>
           <p>{t("devBy")} · <a href="/privacy/">{t("privacy")}</a> · <a href="/terms/">{t("terms")}</a></p>
+          <p className="credit">Orangutan by <a href="https://poly.pizza/m/kD8hdFa32e" target="_blank" rel="noopener noreferrer">cameron_</a> (poly.pizza), <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></p>
         </footer>
       </main>
       {!cookieOk && (

@@ -28,4 +28,5 @@ export const BUDDIES = [
   { id: "cyborg", label: "Cyborg", src: "/buddy/kenney-cyborg.png", ...KENNEY },
   { id: "human", label: "Human", src: "/buddy/kenney-human.png", ...KENNEY },
   { id: "human-f", label: "Human F", src: "/buddy/kenney-human-f.png", ...KENNEY },
+  { id: "orangutan", label: "Orangutan", src: "/buddy/orangutan.png", ...KENNEY },
 ];

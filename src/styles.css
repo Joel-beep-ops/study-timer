@@ -499,3 +499,7 @@ main.app > .view-enter { width: 100%; display: flex; flex-direction: column; ali
 @media (min-width: 521px) {
   .time { font-size: min(clamp(96px, 24vw, 200px), 22vh); }
 }
+
+/* Creator credit for the orangutan model (CC BY 3.0 requires it) */
+.app-footer .credit { font-size: 12px; opacity: 0.8; margin-top: 6px; }
+.app-footer .credit a { color: inherit; }
